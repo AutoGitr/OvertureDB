@@ -18,6 +18,7 @@ lazy from urllib.parse import parse_qs, urlparse
 lazy from schema.contract import (
     IMDB_ID_PATTERN,
     MAX_EXTERNAL_ID,
+    POSTER_FIELDS,
     TITLE_MAX_LENGTH,
     YEAR_RANGE,
     YOUTUBE_ID_PATTERN,
@@ -85,10 +86,47 @@ def parse_year(date_str: object) -> int | None:
     return None
 
 
-def _update_existing(existing_path: Path, index: EntryIndex, youtube_id: str) -> str:
-    """Update the imported theme, preserving curated fields."""
+def _has_curated_fields(entry: dict[str, Any]) -> bool:
+    """Return whether *entry* holds any OvertureDB-curated selection."""
+    return bool(
+        any(entry.get(field) for field in POSTER_FIELDS)
+        or entry.get("background_url")
+        or entry.get("seasons")
+        or entry.get("youtube_id_overturedb")
+        or entry.get("no_theme")
+    )
+
+
+def _clear_removed_theme(
+    existing_path: Path, index: EntryIndex, imdb_id: str | None
+) -> str:
+    """Clear an upstream theme ThemerrDB removed, dropping empty stubs."""
+    existing = index.entries[existing_path]
+    if existing["youtube_id_themerrdb"] is None:
+        return "skipped_no_theme"
+    updated = {**existing, "youtube_id_themerrdb": None}
+    if not _has_curated_fields(updated):
+        index.remove(existing_path)
+        return "removed"
+    if imdb_id and updated.get("imdb_id") is None and "imdb_id" in updated:
+        updated["imdb_id"] = imdb_id
+    validate_entry(updated)
+    index.update(existing_path, updated)
+    return "updated"
+
+
+def _update_existing(
+    existing_path: Path,
+    index: EntryIndex,
+    youtube_id: str,
+    *,
+    imdb_id: str | None = None,
+) -> str:
+    """Update the imported theme and fill a missing IMDb ID, keeping curated fields."""
     existing = index.entries[existing_path]
     updated = {**existing, "youtube_id_themerrdb": youtube_id}
+    if imdb_id and updated.get("imdb_id") is None and "imdb_id" in updated:
+        updated["imdb_id"] = imdb_id
     if updated["youtube_id_overturedb"] == youtube_id:
         updated["youtube_id_overturedb"] = None
     if updated == existing:
@@ -106,16 +144,20 @@ def _create_new_entry(
     youtube_id: str,
     index: EntryIndex,
     data_dir: Path,
+    *,
+    imdb_id: str | None = None,
 ) -> str:
-    """Plan a new entry with only the imported theme populated."""
+    """Plan a new entry with the imported theme and identifiers populated."""
     fields: dict[str, Any] = {}
     if media_type == "movie":
         raw_title = item_data.get("title") or item_data.get("original_title") or ""
         fields["year"] = parse_year(item_data.get("release_date"))
+        fields["imdb_id"] = imdb_id
     else:
         raw_title = item_data.get("name") or item_data.get("original_name") or ""
         if media_type == "show":
             fields["year"] = parse_year(item_data.get("first_air_date"))
+            fields["imdb_id"] = imdb_id
 
     if not isinstance(raw_title, str):
         return "skipped_invalid"
@@ -146,11 +188,6 @@ def process_themerr_item(
     data_dir: Path,
 ) -> str:
     """Process a single ThemerrDB JSON record."""
-    raw_theme_url = item_data.get("youtube_theme_url")
-    youtube_id = extract_youtube_id(raw_theme_url)
-    if not youtube_id:
-        return "skipped_no_theme"
-
     tmdb_id = item_data.get("id")
     if type(tmdb_id) is not int or not 0 < tmdb_id <= MAX_EXTERNAL_ID:
         return "skipped_invalid"
@@ -158,9 +195,12 @@ def process_themerr_item(
     imdb_id = item_data.get("imdb_id")
     clean_imdb_id = (
         imdb_id
-        if isinstance(imdb_id, str) and IMDB_ID_PATTERN.fullmatch(imdb_id)
+        if media_type != "collection"
+        and isinstance(imdb_id, str)
+        and IMDB_ID_PATTERN.fullmatch(imdb_id)
         else None
     )
+    youtube_id = extract_youtube_id(item_data.get("youtube_theme_url"))
 
     existing_path = index.find(
         {"media_type": media_type, "tmdb_id": tmdb_id, "imdb_id": clean_imdb_id}
@@ -171,10 +211,21 @@ def process_themerr_item(
             clean_imdb_id and existing.get("imdb_id") not in (None, clean_imdb_id)
         ):
             raise ValueError(f"Conflicting identifiers for {existing_path}")
-        return _update_existing(existing_path, index, youtube_id)
+        if not youtube_id:
+            return _clear_removed_theme(existing_path, index, clean_imdb_id)
+        return _update_existing(existing_path, index, youtube_id, imdb_id=clean_imdb_id)
+
+    if not youtube_id:
+        return "skipped_no_theme"
 
     return _create_new_entry(
-        item_data, media_type, tmdb_id, youtube_id, index, data_dir
+        item_data,
+        media_type,
+        tmdb_id,
+        youtube_id,
+        index,
+        data_dir,
+        imdb_id=clean_imdb_id,
     )
 
 
@@ -210,6 +261,7 @@ def plan_import(
         "scanned": 0,
         "updated": 0,
         "added": 0,
+        "removed": 0,
         "skipped_no_theme": 0,
         "skipped_unchanged": 0,
         "skipped_invalid": 0,
@@ -273,9 +325,10 @@ def import_themerrdb(
         additions, deletions = planned_file_changes(original, planned, candidate)
         if not additions and not deletions:
             return None
+        removed = f", {stats['removed']} removed" if stats["removed"] else ""
         headline = (
             f"Import ThemerrDB themes "
-            f"({stats['added']} added, {stats['updated']} updated)"
+            f"({stats['added']} added, {stats['updated']} updated{removed})"
         )
         return headline, "", additions, deletions
 

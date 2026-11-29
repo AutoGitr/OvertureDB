@@ -176,6 +176,11 @@ class EntryIndex:
         for identity in entry_identities(entry):
             self._paths[identity] = path
 
+    def remove(self, path: Path) -> None:
+        """Remove the entry at *path* and release each of its identities."""
+        for identity in entry_identities(self.entries.pop(path)):
+            self._paths.pop(identity, None)
+
     def update(self, path: Path, entry: dict[str, Any]) -> Path:
         """Replace the entry at *path*, moving it to the file it is now named after.
 
@@ -593,12 +598,20 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
         artifacts[f"stats-{theme}.svg"] = dashboard(
             groups, revision=revision, generated_at=generated_at, dark=theme == "dark"
         ).encode("utf-8")
-    for name, data in artifacts.items():
-        (output / name).write_bytes(data)
+    preset_images = {
+        f"presets/{path.relative_to(root / PRESET_DIR).as_posix()}": path.read_bytes()
+        for path in sorted((root / PRESET_DIR).glob("*/*"))
+        if path.is_file()
+    }
+    published = {**artifacts, **preset_images}
+    for name, data in published.items():
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
     (output / "SHA256SUMS").write_text(
         "".join(
             f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-            for name, data in artifacts.items()
+            for name, data in published.items()
         ),
         newline="\n",
     )
@@ -607,10 +620,6 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
     (output / "schema").mkdir(exist_ok=True)
     for name in PUBLISHED_SCHEMAS:
         shutil.copyfile(root / "schema" / name, output / "schema" / name)
-    for path in sorted((root / PRESET_DIR).glob("*/*")):
-        target = output / "presets" / path.relative_to(root / PRESET_DIR)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
     (output / "index.html").write_text(
         '<!doctype html><html lang="en"><meta charset="utf-8"><title>OvertureDB</title>'
         "<h1>OvertureDB</h1><ul>"

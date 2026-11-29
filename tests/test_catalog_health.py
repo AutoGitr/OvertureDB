@@ -13,6 +13,7 @@ lazy import pytest
 lazy from scripts import catalog, github
 lazy from scripts import catalog_health as health
 lazy from tests.test_catalog import movie
+lazy from tests.test_presets import POSTER, TMDB, preset
 
 NOW = datetime(2026, 10, 13, 12, tzinfo=UTC)
 
@@ -273,23 +274,58 @@ def test_report_describes_the_selected_rotation_limit() -> None:
     body = health.render(health.empty_state(), {}, limit=0)
     assert "all changed entries with reported findings" in body
     assert "up to 0 entries" in body
-    assert body.count("None found.") == 2
+    assert body.count("None found.") == 3
 
 
-def test_report_lists_low_resolution_apart_from_problems() -> None:
+def test_report_lists_themerrdb_and_low_resolution_apart_from_curated_problems() -> (
+    None
+):
     state = health.empty_state()
     state["entries"]["data/movies/a.json"] = {
         "checked": "2026-10-13",
         "hash": "h",
-        "problems": [],
+        "problems": ["youtube_id_themerrdb 4xdyx5NVUhI: video was removed"],
         "warnings": ["poster x: 800x1200 is below the recommended 1000x1500"],
     }
-    body = health.render(state, {"data/movies/a.json": movie()})
-    problems, warnings = body.split("### Below the recommended resolution")
+    state["entries"]["data/presets/holidays.json"] = {
+        "checked": "2026-10-13",
+        "hash": "h",
+        "problems": [f"poster {TMDB}: HTTP 404"],
+        "warnings": [],
+    }
+    body = health.render(
+        state,
+        {
+            "data/movies/a.json": movie(),
+            "data/presets/holidays.json": preset(),
+        },
+    )
+    problems, rest = body.split("### ThemerrDB themes")
+    themerrdb, warnings = rest.split("### Below the recommended resolution")
     assert "### Problems" in problems
-    assert "None found." in problems
+    assert "`data/presets/holidays.json` Holidays" in problems
+    assert "youtube_id_themerrdb" not in problems
+    assert "`data/movies/a.json` A Movie (2026)" in themerrdb
+    assert "video was removed" in themerrdb
     assert "`data/movies/a.json`" in warnings
     assert "800x1200 is below the recommended 1000x1500" in warnings
+
+
+@patch.object(health, "check_art_url")
+def test_preset_findings_check_only_external_artwork(probe: MagicMock) -> None:
+    probe.return_value = (1000, 1500)
+    base_collection = preset()["collections"][0]
+    local_preset = preset(
+        collections=[{**base_collection, "art": {"poster": {"url": POSTER}}}]
+    )
+    assert health.entry_findings(local_preset) == health.Findings([], [])
+    probe.assert_not_called()
+
+    external_preset = preset(
+        collections=[{**base_collection, "art": {"poster": {"url": TMDB}}}]
+    )
+    assert health.entry_findings(external_preset) == health.Findings([], [])
+    probe.assert_called_once_with(TMDB)
 
 
 def test_report_lists_problems_and_stays_within_issue_limit() -> None:
@@ -353,6 +389,7 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]
     stubs = {
         "load_state": MagicMock(return_value=({}, "parent-sha")),
         "entry_files": MagicMock(return_value=[(entry, movie())]),
+        "preset_files": MagicMock(return_value=[]),
         "entry_findings": MagicMock(
             return_value=health.Findings(["poster: HTTP 404"], [])
         ),

@@ -273,7 +273,8 @@ def test_presets_are_published_with_their_images_and_schemas(root: Path) -> None
     ).read_bytes()
     for name in ("presets.json", "schema/preset.schema.json"):
         assert name in (public / "index.html").read_text()
-    assert "presets.json" in (public / "SHA256SUMS").read_text()
+    for name in ("presets.json", "presets/holidays/christmas-poster.jpg"):
+        assert name in (public / "SHA256SUMS").read_text()
     assert (public / "schema/preset-vocabulary.json").is_file()
 
 

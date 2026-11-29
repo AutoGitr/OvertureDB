@@ -10,9 +10,12 @@ lazy import hashlib
 lazy import os
 lazy import sys
 lazy from datetime import UTC, datetime
+lazy from pathlib import Path
 lazy from typing import Any, NamedTuple, TypedDict, cast
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import urlencode
+
+lazy from schema.contract import art_source, preset_art_urls
 
 lazy from .catalog import (
     ROOT,
@@ -21,16 +24,20 @@ lazy from .catalog import (
     aspect_problem,
     check_art_url,
     entry_files,
+    preset_files,
     resolution_warning,
     theme_problem,
 )
 lazy from .github import BOT_LOGIN, api, load_state, pages, save_state
 
 STATE_BRANCH = "state/health"
+#: Bump when health rules change so cached findings are re-evaluated.
+HEALTH_RULES_VERSION = 2
 HEALTH_LIMIT = 200
 HEALTH_LABEL = "health"
 HEALTH_TITLE = "Catalog health"
 MAX_ISSUE_BODY = 60000
+_THEMERRDB_PREFIX = "youtube_id_themerrdb "
 
 
 class EntryState(TypedDict, closed=True):
@@ -53,6 +60,12 @@ class Findings(NamedTuple):
 
 def empty_state() -> State:
     return {"entries": {}}
+
+
+def record_hash(path: Path) -> str:
+    """Return the versioned content digest stored in ``state/health``."""
+    digest = hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest()
+    return f"v{HEALTH_RULES_VERSION}:{digest}"
 
 
 def select_entries(
@@ -78,9 +91,19 @@ def select_entries(
     return sorted(fixes) + sorted(hashes.keys() - fixes, key=priority)[:limit]
 
 
+def _checked_art_fields(record: dict[str, Any]) -> list[tuple[str, str]]:
+    if "preset" in record:
+        return [
+            ("poster" if ".poster." in where else "background", url)
+            for where, url in preset_art_urls(record)
+            if art_source(url) != "overturedb"
+        ]
+    return art_fields(record)
+
+
 def artwork_findings(entry: dict[str, Any]) -> Findings:
     findings = Findings([], [])
-    for kind, url in sorted(set(art_fields(entry))):
+    for kind, url in sorted(set(_checked_art_fields(entry))):
         try:
             size = check_art_url(url)
         except HTTPError as exc:
@@ -106,6 +129,8 @@ def artwork_findings(entry: dict[str, Any]) -> Findings:
 def entry_findings(entry: dict[str, Any]) -> Findings:
     """Return what *entry* has wrong; TransientError means try again later."""
     findings = artwork_findings(entry)
+    if "preset" in entry:
+        return findings
     for field in ("youtube_id_overturedb", "youtube_id_themerrdb"):
         if (youtube_id := entry[field]) and (problem := theme_problem(youtube_id)):
             findings.problems.append(f"{field} {youtube_id}: {problem}")
@@ -141,6 +166,8 @@ def check_health(
 
 def describe(path: str, entries: dict[str, dict[str, Any]]) -> str:
     entry = entries[path]
+    if "preset" in entry:
+        return f"`{path}` {entry['preset']['title']}"
     year = f" ({entry['year']})" if entry.get("year") else ""
     return f"`{path}` {entry['title']}{year}"
 
@@ -158,8 +185,27 @@ def render(
         ),
     ]
     records = sorted(state["entries"].items())
+    curated = [
+        (
+            path,
+            [
+                item
+                for item in record["problems"]
+                if not item.startswith(_THEMERRDB_PREFIX)
+            ],
+        )
+        for path, record in records
+    ]
+    themerrdb = [
+        (
+            path,
+            [item for item in record["problems"] if item.startswith(_THEMERRDB_PREFIX)],
+        )
+        for path, record in records
+    ]
     sections = (
-        ("Problems", [(path, record["problems"]) for path, record in records]),
+        ("Problems", curated),
+        ("ThemerrDB themes", themerrdb),
         (
             "Below the recommended resolution",
             [(path, record["warnings"]) for path, record in records],
@@ -226,11 +272,8 @@ def main() -> int:
             }
         }
         files = {
-            path.relative_to(ROOT).as_posix(): (
-                hashlib.sha1(path.read_bytes(), usedforsecurity=False).hexdigest(),
-                entry,
-            )
-            for path, entry in entry_files()
+            path.relative_to(ROOT).as_posix(): (record_hash(path), record)
+            for path, record in [*entry_files(ROOT), *preset_files(ROOT)]
         }
         state = check_health(initial, files, now, limit=args.limit)
         report = render(

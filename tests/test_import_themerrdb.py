@@ -101,8 +101,7 @@ def test_process_themerr_item_updates_existing_entry(tmp_path: Path) -> None:
     updated_data = index.entries[existing_file]
     assert updated_data["youtube_id_overturedb"] == "original_yt"
     assert updated_data["youtube_id_themerrdb"] == "themerr_sec"
-    # Must NOT touch imdb_id or poster_url
-    assert updated_data["imdb_id"] is None
+    assert updated_data["imdb_id"] == "tt2614684"
     assert (
         updated_data["poster_url"] == "https://image.tmdb.org/t/p/original/curated.jpg"
     )
@@ -144,7 +143,7 @@ def test_process_themerr_item_adds_new_movie(tmp_path: Path) -> None:
     assert saved["tmdb_id"] == 99999
     assert saved["youtube_id_overturedb"] is None
     assert saved["youtube_id_themerrdb"] == "newfilmthem"
-    assert saved["imdb_id"] is None
+    assert saved["imdb_id"] == "tt9999999"
     assert saved["tvdb_id"] is None
     assert saved["poster_url"] is None
     assert saved["background_url"] is None
@@ -159,6 +158,7 @@ def test_process_themerr_item_adds_new_show_with_empty_seasons(tmp_path: Path) -
 
     themerr_record = {
         "id": 88888,
+        "imdb_id": "tt8888888",
         "name": "New Anime Show",
         "first_air_date": "2021-04-01",
         "youtube_theme_url": "https://www.youtube.com/watch?v=anime_theme",
@@ -190,7 +190,7 @@ def test_process_themerr_item_adds_new_show_with_empty_seasons(tmp_path: Path) -
     assert saved["youtube_id_overturedb"] is None
     assert saved["poster_url"] is None
     assert saved["background_url"] is None
-    assert saved["imdb_id"] is None
+    assert saved["imdb_id"] == "tt8888888"
     assert saved["tvdb_id"] is None
     assert saved["seasons"] == []
     validate_entry(saved)
@@ -528,3 +528,41 @@ def test_collections_are_imported_by_tmdb_collection_id(checkout: Checkout) -> N
         "youtube_id_themerrdb": "4xdyx5NVUhI",
     }
     assert (checkout.movies / "tmdb-10.json").exists()
+
+
+def test_upstream_theme_removal_drops_uncurated_stubs_and_clears_curated_entries(
+    checkout: Checkout, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stub = checkout.write_existing(
+        "tmdb-1.json", tmdb_id=1, poster_url=None, youtube_id_themerrdb="4xdyx5NVUhI"
+    )
+    curated = checkout.write_existing(
+        "tmdb-2.json",
+        tmdb_id=2,
+        poster_url="https://image.tmdb.org/t/p/original/curated.jpg",
+        youtube_id_themerrdb="4xdyx5NVUhI",
+    )
+    untouched = checkout.write_existing(
+        "tmdb-3.json", tmdb_id=3, youtube_id_themerrdb=None
+    )
+    checkout.write_upstream("1.json", id=1, youtube_theme_url=None)
+    checkout.write_upstream("2.json", id=2, imdb_id="tt0000002", youtube_theme_url=None)
+    checkout.write_upstream("3.json", id=3, youtube_theme_url=None)
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "AutoGitr/OvertureDB")
+    with patch.object(importer.publication, "publish") as publish:
+        importer.import_themerrdb(checkout.upstream, checkout.root)
+        commit = publish.call_args.args[2](checkout.root)
+        assert commit is not None
+        assert commit[0] == "Import ThemerrDB themes (0 added, 1 updated, 1 removed)"
+
+    stats = checkout.run_import()
+    assert stats["removed"] == 1
+    assert stats["updated"] == 1
+    assert stats["skipped_no_theme"] == 1
+    assert not stub.exists()
+    assert untouched.exists()
+    saved = json.loads(curated.read_text())
+    assert saved["youtube_id_themerrdb"] is None
+    assert saved["imdb_id"] == "tt0000002"
+    validate_entry(saved)
