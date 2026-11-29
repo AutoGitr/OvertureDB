@@ -3,7 +3,7 @@
   "preset": {
     "id": "audio-languages",
     "title": "Audio languages",
-    "description": "The fifteen audio languages the most of your files carry, as Plex smart collections.",
+    "description": "The fifteen audio languages the most of your files carry.",
     "category": "languages",
     "tags": [],
     "media_types": [
@@ -21,8 +21,7 @@
           "movie",
           "show"
         ],
-        "top": 15,
-        "smart": true
+        "top": 15
       }
     }
   ]

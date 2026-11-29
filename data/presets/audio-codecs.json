@@ -3,7 +3,7 @@
   "preset": {
     "id": "audio-codecs",
     "title": "Audio codecs",
-    "description": "One collection per audio codec, such as TrueHD or DTS, as Plex smart collections.",
+    "description": "One collection per audio codec, such as TrueHD or DTS.",
     "category": "technical",
     "tags": [],
     "media_types": [
@@ -20,8 +20,7 @@
         "media_types": [
           "movie",
           "show"
-        ],
-        "smart": true
+        ]
       }
     }
   ]

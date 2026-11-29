@@ -277,6 +277,29 @@ def test_publication_is_reproducible_and_digests_match(root: Path) -> None:
         digest, name = line.split("  ")
         assert hashlib.sha256((first / name).read_bytes()).hexdigest() == digest
 
+    versioned = first / f"v{SCHEMA_VERSION}"
+    assert (versioned / "catalog.jsonl").read_bytes() == raw
+    assert (versioned / "catalog.jsonl.gz").read_bytes() == (
+        first / "catalog.jsonl.gz"
+    ).read_bytes()
+    assert (versioned / "THIRD_PARTY_NOTICES.md").is_file()
+    assert (versioned / "licenses" / "THIRD_PARTY_NOTICES.md").is_file()
+    for schema_name in ("entry.schema.json", "catalog.schema.json"):
+        assert (versioned / "schema" / schema_name).is_file()
+    assert not (versioned / "presets.json").exists()
+    checksum_lines = (versioned / "SHA256SUMS").read_text().splitlines()
+    assert [line.split("  ")[1] for line in checksum_lines] == [
+        "catalog.jsonl",
+        "catalog.jsonl.gz",
+    ]
+    for line in checksum_lines:
+        digest, name = line.split("  ")
+        assert hashlib.sha256((versioned / name).read_bytes()).hexdigest() == digest
+    assert f"v{SCHEMA_VERSION}/" in (first / "index.html").read_text()
+    versioned_index = (versioned / "index.html").read_text()
+    assert 'href="/' not in versioned_index
+    assert 'href="../"' in versioned_index
+
 
 def test_invalid_entry_prevents_any_publication(root: Path) -> None:
     bad = root / "data/movies/tmdb-2.json"

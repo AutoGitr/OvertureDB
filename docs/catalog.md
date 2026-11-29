@@ -9,24 +9,28 @@ description: The published files, the entry format and how entries are identifie
 The catalog is published to GitHub Pages at
 `https://autogitr.github.io/OvertureDB/` once a day, after the ThemerrDB
 import, so the day's approved contributions and imported themes go out in one
-deploy. Overture downloads it from there.
+deploy.
 
 ## Published files
 
-| File                                  | Contents                                                   |
-| ------------------------------------- | ---------------------------------------------------------- |
-| `catalog.jsonl`                       | A header line, then one entry per line                     |
-| `catalog.jsonl.gz`                    | The same, gzip-compressed, which Overture downloads        |
-| `presets.json`                        | Every collection preset, which Overture's gallery reads    |
-| `presets/<preset>/`                   | The images presets keep in the repository                  |
-| `stats.json`                          | Totals and coverage                                        |
-| `stats-light.svg`, `stats-dark.svg`   | The statistics dashboard shown on the README and this site |
-| `SHA256SUMS`                          | Checksums of the files above                               |
-| `schema/entry.schema.json`            | The JSON Schema of an entry                                |
-| `schema/catalog.schema.json`          | The JSON Schema of the header line                         |
-| `schema/preset.schema.json`           | The JSON Schema of a preset, generated from Overture       |
-| `schema/preset-vocabulary.json`       | What presets may test, and where, generated from Overture  |
-| `THIRD_PARTY_NOTICES.md`, `licenses/` | Licenses of the data the catalog derives from              |
+Each schema version publishes a self-contained bundle under `v<schema_version>/`
+(currently `v4/`), which Overture downloads alongside the root compatibility
+files:
+
+| File                                                                  | Contents                                                   |
+| --------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `v4/catalog.jsonl`, `catalog.jsonl`                                   | A header line, then one entry per line                     |
+| `v4/catalog.jsonl.gz`, `catalog.jsonl.gz`                             | The same, gzip-compressed, which Overture downloads        |
+| `v4/SHA256SUMS`, `SHA256SUMS`                                         | Checksums of the files in that directory                   |
+| `v4/schema/entry.schema.json`, `schema/entry.schema.json`             | The JSON Schema of an entry                                |
+| `v4/schema/catalog.schema.json`, `schema/catalog.schema.json`         | The JSON Schema of the header line                         |
+| `v4/THIRD_PARTY_NOTICES.md`, `v4/licenses/` (`THIRD_PARTY_NOTICES.md`, `licenses/`) | Licenses of the data the catalog derives from |
+| `presets.json`                                                        | Every collection preset, which Overture's gallery reads    |
+| `presets/<preset>/`                                                   | The images presets keep in the repository                  |
+| `stats.json`                                                          | Totals and coverage                                        |
+| `stats-light.svg`, `stats-dark.svg`                                   | The statistics dashboard shown on the README and this site |
+| `schema/preset.schema.json`                                           | The JSON Schema of a preset, generated from Overture       |
+| `schema/preset-vocabulary.json`                                       | What presets may test, and where, generated from Overture  |
 
 The build is reproducible: its revision and timestamp come from the source
 commit, and tests verify that the same source builds the same bytes.

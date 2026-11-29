@@ -544,13 +544,54 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
     return size
 
 
-#: The contract schemas published beside the catalog.
-PUBLISHED_SCHEMAS = (
+#: The catalog contract schemas published in each versioned directory.
+CATALOG_SCHEMAS = (
     "entry.schema.json",
     "catalog.schema.json",
+)
+#: The contract schemas published at the catalog root.
+PUBLISHED_SCHEMAS = (
+    *CATALOG_SCHEMAS,
     "preset.schema.json",
     "preset-vocabulary.json",
 )
+
+
+def _write_bundle(
+    destination: Path,
+    files: dict[str, bytes],
+    *,
+    schemas: tuple[str, ...],
+    links: list[str],
+    title: str,
+    root: Path,
+    notices: Path,
+) -> None:
+    """Write bundle files, hashes, notices, schemas and index into *destination*."""
+    destination.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (destination / "SHA256SUMS").write_text(
+        "".join(
+            f"{hashlib.sha256(data).hexdigest()}  {name}\n"
+            for name, data in files.items()
+        ),
+        newline="\n",
+    )
+    shutil.copyfile(notices, destination / notices.name)
+    shutil.copytree(root / "licenses", destination / "licenses", dirs_exist_ok=True)
+    (destination / "schema").mkdir(exist_ok=True)
+    for name in schemas:
+        shutil.copyfile(root / "schema" / name, destination / "schema" / name)
+    (destination / "index.html").write_text(
+        f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{title}</title>'
+        f"<h1>{title}</h1><ul>"
+        + "".join(f'<li><a href="{href}">{href}</a></li>' for href in links)
+        + "</ul></html>\n",
+        newline="\n",
+    )
 
 
 def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) -> None:
@@ -576,15 +617,17 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
     if not notices.is_file():
         raise ValueError("Third-party notices are required for publication")
     content = dump_catalog(header, entries)
-    output.mkdir(parents=True, exist_ok=True)
-    artifacts = {
+    catalog_artifacts = {
         "catalog.jsonl": content,
         "catalog.jsonl.gz": gzip.compress(content, mtime=0),
     }
     presets = [preset for _, preset in preset_files(root)]
-    artifacts["presets.json"] = dump_presets(
-        {"generated_at": generated_at, "source_revision": revision}, presets
-    )
+    artifacts: dict[str, bytes] = {
+        **catalog_artifacts,
+        "presets.json": dump_presets(
+            {"generated_at": generated_at, "source_revision": revision}, presets
+        ),
+    }
     groups = summarize(entries)
     artifacts["stats.json"] = (
         json.dumps(
@@ -603,37 +646,37 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
         for path in sorted((root / PRESET_DIR).glob("*/*"))
         if path.is_file()
     }
+    version_dir = f"v{SCHEMA_VERSION}"
     published = {**artifacts, **preset_images}
-    for name, data in published.items():
-        target = output / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    (output / "SHA256SUMS").write_text(
-        "".join(
-            f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-            for name, data in published.items()
-        ),
-        newline="\n",
+    _write_bundle(
+        output,
+        published,
+        schemas=PUBLISHED_SCHEMAS,
+        links=[
+            *artifacts,
+            "SHA256SUMS",
+            *(f"schema/{name}" for name in PUBLISHED_SCHEMAS),
+            notices.name,
+            f"{version_dir}/",
+        ],
+        title="OvertureDB",
+        root=root,
+        notices=notices,
     )
-    shutil.copyfile(notices, output / notices.name)
-    shutil.copytree(root / "licenses", output / "licenses", dirs_exist_ok=True)
-    (output / "schema").mkdir(exist_ok=True)
-    for name in PUBLISHED_SCHEMAS:
-        shutil.copyfile(root / "schema" / name, output / "schema" / name)
-    (output / "index.html").write_text(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><title>OvertureDB</title>'
-        "<h1>OvertureDB</h1><ul>"
-        + "".join(
-            f'<li><a href="{name}">{name}</a></li>'
-            for name in (
-                *artifacts,
-                "SHA256SUMS",
-                *(f"schema/{name}" for name in PUBLISHED_SCHEMAS),
-                notices.name,
-            )
-        )
-        + "</ul></html>\n",
-        newline="\n",
+    _write_bundle(
+        output / version_dir,
+        catalog_artifacts,
+        schemas=CATALOG_SCHEMAS,
+        links=[
+            *catalog_artifacts,
+            "SHA256SUMS",
+            *(f"schema/{name}" for name in CATALOG_SCHEMAS),
+            notices.name,
+            "../",
+        ],
+        title=f"OvertureDB {version_dir}",
+        root=root,
+        notices=notices,
     )
 
 

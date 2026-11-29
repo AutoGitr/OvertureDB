@@ -3,7 +3,7 @@
   "preset": {
     "id": "subtitle-languages",
     "title": "Subtitle languages",
-    "description": "The fifteen subtitle languages the most of your files carry, as Plex smart collections.",
+    "description": "The fifteen subtitle languages the most of your files carry.",
     "category": "languages",
     "tags": [],
     "media_types": [
@@ -21,8 +21,7 @@
           "movie",
           "show"
         ],
-        "top": 15,
-        "smart": true
+        "top": 15
       }
     }
   ]

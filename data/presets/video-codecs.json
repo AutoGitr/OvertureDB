@@ -3,7 +3,7 @@
   "preset": {
     "id": "video-codecs",
     "title": "Video codecs",
-    "description": "One collection per video codec, such as HEVC or AV1, as Plex smart collections.",
+    "description": "One collection per video codec, such as HEVC or AV1.",
     "category": "technical",
     "tags": [],
     "media_types": [
@@ -20,8 +20,7 @@
         "media_types": [
           "movie",
           "show"
-        ],
-        "smart": true
+        ]
       }
     }
   ]
