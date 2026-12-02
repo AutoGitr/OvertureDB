@@ -366,6 +366,67 @@ def _plan_new_item(entry: dict[str, Any], data_dir: Path, index: EntryIndex) -> 
     index.put(target_path, created)
 
 
+@dataclass(slots=True)
+class _Tally:
+    """What a planned import does: each entry's outcome and each change."""
+
+    entries: dict[Outcome, Counter[str]] = field(
+        default_factory=lambda: {outcome: Counter[str]() for outcome in OUTCOMES}
+    )
+    changes: dict[str, Counter[Effect]] = field(
+        default_factory=lambda: {kind: Counter[Effect]() for kind in CHANGE_KINDS}
+    )
+    #: The entries whose artwork or themes change, for review.
+    review: list[ReviewItem] = field(default_factory=list[ReviewItem])
+
+    def record(self, existing: dict[str, Any] | None, entry: dict[str, Any]) -> None:
+        """Count one entry's final outcome and changes, as *existing* becomes it."""
+        made = entry_changes(existing, entry)
+        outcome = entry_outcome(existing, made)
+        self.entries[outcome][entry["media_type"]] += 1
+        for change in made:
+            self.changes[change.kind][change_effect(outcome, change)] += 1
+        if any(c.kind in MEDIA_KINDS for c in made):
+            self.review.append(
+                ReviewItem(
+                    title=entry["title"],
+                    year=entry.get("year"),
+                    media_type=entry["media_type"],
+                    outcome=outcome,
+                    changes=made,
+                )
+            )
+
+
+def _merge(
+    incoming_entries: list[tuple[str, bytes]],
+    index: EntryIndex,
+    data_dir: Path,
+    tally: _Tally,
+    *,
+    overwrite: bool,
+) -> list[str]:
+    """Plan each incoming entry into *index*; return the ones that failed, why."""
+    errors: list[str] = []
+    for name, raw_entry in incoming_entries:
+        try:
+            incoming = json.loads(raw_entry)
+            if isinstance(incoming, dict):
+                # Only the importer supplies authoritative imported themes.
+                incoming["youtube_id_themerrdb"] = None
+            entry = validate_entry(cast("object", incoming))
+            existing_path = index.find(entry)
+            if existing_path is None:
+                _plan_new_item(entry, data_dir, index)
+            elif not _plan_existing_item(
+                existing_path, entry, index, overwrite=overwrite
+            ):
+                tally.entries["unchanged"][entry["media_type"]] += 1
+        except ValueError as exc:
+            errors.append(f"{name}: {exc}")
+    return errors
+
+
 def import_bulk_export(
     *,
     overture_dir: Path,
@@ -381,62 +442,30 @@ def import_bulk_export(
         The planned file changes, every entry's outcome by media type, every
         change by kind and effect, the errors and the review.
     """
-    data_dir = overture_dir / "data"
     original = EntryIndex.load(overture_dir)
     index = EntryIndex()
     for path, entry in original.entries.items():
         index.put(path, entry)
-
     incoming_entries = load_incoming_entries(
         archive_path=archive_path, input_dir=input_dir
     )
-    entries: dict[Outcome, Counter[str]] = {outcome: Counter() for outcome in OUTCOMES}
-    errors: list[str] = []
-    for name, raw_entry in incoming_entries:
-        try:
-            incoming = json.loads(raw_entry)
-            if isinstance(incoming, dict):
-                # Only the importer supplies authoritative imported themes.
-                incoming["youtube_id_themerrdb"] = None
-            entry = validate_entry(cast("object", incoming))
-            existing_path = index.find(entry)
-            if existing_path is None:
-                _plan_new_item(entry, data_dir, index)
-            elif not _plan_existing_item(
-                existing_path, entry, index, overwrite=overwrite
-            ):
-                entries["unchanged"][entry["media_type"]] += 1
-        except ValueError as exc:
-            errors.append(f"{name}: {exc}")
-
+    tally = _Tally()
+    errors = _merge(
+        incoming_entries, index, overture_dir / "data", tally, overwrite=overwrite
+    )
     additions, deletions = planned_file_changes(
         original.entries, index.entries, overture_dir
     )
     # Count and review final changed entries, not intermediate input records.
-    changes: dict[str, Counter[Effect]] = {kind: Counter() for kind in CHANGE_KINDS}
-    review_items: list[ReviewItem] = []
     for name in additions:
         entry = index.entries[overture_dir / name]
         previous_path = original.find(entry)
-        existing = None if previous_path is None else original.entries[previous_path]
-        made = entry_changes(existing, entry)
-        outcome = entry_outcome(existing, made)
-        entries[outcome][entry["media_type"]] += 1
-        for change in made:
-            changes[change.kind][change_effect(outcome, change)] += 1
-        if any(c.kind in MEDIA_KINDS for c in made):
-            review_items.append(
-                ReviewItem(
-                    title=entry["title"],
-                    year=entry.get("year"),
-                    media_type=entry["media_type"],
-                    outcome=outcome,
-                    changes=made,
-                )
-            )
+        tally.record(
+            None if previous_path is None else original.entries[previous_path], entry
+        )
     # Validation errors take priority over review size; an invalid archive cannot
     # be approved, and contributors need the conflicts to repair it first.
-    review_markdown = "" if errors else format_review_markdown(review_items)
+    review_markdown = "" if errors else format_review_markdown(tally.review)
 
     return {
         "additions": additions,
@@ -449,11 +478,11 @@ def import_bulk_export(
                 for media_type in ENTRY_FOLDERS
                 if counts[media_type]
             }
-            for outcome, counts in entries.items()
+            for outcome, counts in tally.entries.items()
         },
         "changes": {
             kind: {effect: counts[effect] for effect in EFFECTS if counts[effect]}
-            for kind, counts in changes.items()
+            for kind, counts in tally.changes.items()
             if counts
         },
         "errors": errors,

@@ -58,6 +58,7 @@ reportUnnecessaryTypeIgnoreComment = "error"
 reportImplicitOverride = "error"
 reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
+reportImportCycles = "error"
 
 [tool.ruff]
 target-version = "py315"
@@ -65,6 +66,9 @@ line-length = 88
 indent-width = 4
 
 [tool.ruff.lint]
+# Preview rules change between Ruff releases, so only those named below apply.
+preview = true
+explicit-preview-rules = true
 # The rule families Overture enforces, so both repositories hold one standard.
 select = [
     "A",      # flake8-builtins: prevent shadowing Python built-ins
@@ -114,6 +118,14 @@ select = [
     "UP",     # pyupgrade
     "W",      # pycodestyle warnings
     "YTT",    # flake8-2020
+    "FBT",    # flake8-boolean-trap: a flag is passed by name, never as a bare True/False
+    # Preview rules, each chosen by name:
+    "ASYNC119", # a yield inside a context manager of an async generator skips its cleanup
+    "PLE1141",  # unpacking a dict in iteration without .items()
+    "PLR0916",  # too many Boolean expressions in one condition: name its parts
+    "PLR1702",  # too many nested blocks
+    "PLR6301",  # a method that never uses self belongs on the module
+    "PLW1514",  # text I/O without an explicit encoding reads the locale's
 ]
 ignore = [
     "PLR0911", # too-many-return-statements: validation guards return early
@@ -128,8 +140,9 @@ ignore = [
 "scripts/catalog_health.py" = ["T201"]
 "scripts/import_themerrdb.py" = ["T201"]
 "scripts/sync_labels.py" = ["T201"]
-# Tests validate with assertions; fakes take the arguments of what they replace.
-"tests/**" = ["S101", "ARG"]
+# Tests validate with assertions; fakes take the arguments of what they replace,
+# and test classes group tests that need no instance.
+"tests/**" = ["S101", "ARG", "FBT", "PLR6301"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 # Every module-level import is deferred to first use (PEP 810), which also makes

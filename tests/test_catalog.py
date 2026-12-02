@@ -380,7 +380,7 @@ def test_cli_validate_entry_rejects_invalid_path(
     entry: Path,
 ) -> None:
     outside = root / "tmdb-1.json"
-    outside.write_text(entry.read_text())
+    outside.write_text(entry.read_text(encoding="utf-8"))
     for path in (outside, root / "nonexistent.json", entry.parent):
         with (
             subtests.test(path=path),
@@ -408,7 +408,7 @@ def test_cli_validate_entry_checks_filename_and_directory(
 
 
 def test_cli_validate_entry_rejects_invalid_content(root: Path, entry: Path) -> None:
-    entry.write_text(json.dumps(movie(title="")))
+    entry.write_text(json.dumps(movie(title="")), encoding="utf-8")
     with (
         patch.object(catalog, "ROOT", root),
         patch("sys.argv", ["catalog.py", "validate", "--entry", str(entry)]),

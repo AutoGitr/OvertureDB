@@ -63,28 +63,27 @@ def statistics_json(
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _Palette:
+    """The dashboard's colours in one theme."""
+
+    canvas: str
+    panel: str
+    ink: str
+    muted: str
+    border: str
+    accent: str
+
+
+LIGHT = _Palette("#faf9f6", "#ffffff", "#292b31", "#626a76", "#dfded8", "#806844")
+DARK = _Palette("#17191e", "#202329", "#f2eee7", "#b1b3ba", "#373b44", "#d7b77e")
+
+
 def dashboard(
     groups: dict[str, Counts], *, revision: str, generated_at: str, dark: bool
 ) -> str:
     """Render a self-contained SVG, including accessible text and exact counts."""
-    if dark:
-        canvas, panel, ink, muted, border, accent = (
-            "#17191e",
-            "#202329",
-            "#f2eee7",
-            "#b1b3ba",
-            "#373b44",
-            "#d7b77e",
-        )
-    else:
-        canvas, panel, ink, muted, border, accent = (
-            "#faf9f6",
-            "#ffffff",
-            "#292b31",
-            "#626a76",
-            "#dfded8",
-            "#806844",
-        )
+    palette = DARK if dark else LIGHT
     total = groups["total"]
     metrics = (
         ("Movies", groups["movies"].titles, "catalog entries"),
@@ -108,7 +107,7 @@ def dashboard(
         ),
         (
             f'<rect x="1" y="1" width="838" height="788" rx="20" '
-            f'fill="{canvas}" stroke="{border}"/>'
+            f'fill="{palette.canvas}" stroke="{palette.border}"/>'
         ),
         '<g font-family="Segoe UI, Helvetica, Arial, sans-serif">',
     ]
@@ -119,7 +118,7 @@ def dashboard(
         value: str,
         *,
         size: int = 14,
-        color: str = ink,
+        color: str = palette.ink,
         weight: int = 400,
         anchor: str = "start",
     ) -> None:
@@ -133,25 +132,25 @@ def dashboard(
         32,
         106,
         f"{total.titles:,} titles · Artwork, collection & theme catalog",
-        color=muted,
+        color=palette.muted,
     )
     for index, (label, value, note) in enumerate(metrics):
         x, y = 32 + (index % 3) * 264, 134 + (index // 3) * 116
         parts.append(
             f'<rect x="{x}" y="{y}" width="248" height="100" rx="12" '
-            f'fill="{panel}" stroke="{border}"/>'
+            f'fill="{palette.panel}" stroke="{palette.border}"/>'
         )
-        text(x + 18, y + 26, label, color=muted)
+        text(x + 18, y + 26, label, color=palette.muted)
         text(x + 18, y + 63, f"{value:,}", size=32, weight=600)
-        text(x + 18, y + 84, note, size=12, color=muted)
+        text(x + 18, y + 84, note, size=12, color=palette.muted)
 
-    text(32, 397, "COVERAGE", size=12, color=accent, weight=600)
+    text(32, 397, "COVERAGE", size=12, color=palette.accent, weight=600)
     text(
         808,
         397,
         "Titles with a selection / catalog titles",
         size=12,
-        color=muted,
+        color=palette.muted,
         anchor="end",
     )
     for column, name in enumerate(ENTRY_FOLDERS.values()):
@@ -174,20 +173,20 @@ def dashboard(
                 y,
                 f"{count:,} / {counts.titles:,} · {percentage}",
                 size=13,
-                color=muted,
+                color=palette.muted,
                 anchor="end",
             )
             parts.append(
                 f'<rect x="{x}" y="{y + 10}" width="248" '
-                f'height="6" rx="3" fill="{border}"/>'
+                f'height="6" rx="3" fill="{palette.border}"/>'
             )
             if count:
                 parts.append(
                     f'<rect x="{x}" y="{y + 10}" width="{248 * ratio:.2f}" '
-                    f'height="6" rx="3" fill="{accent}"/>'
+                    f'height="6" rx="3" fill="{palette.accent}"/>'
                 )
 
-    parts.append(f'<path d="M32 638H808" stroke="{border}"/>')
+    parts.append(f'<path d="M32 638H808" stroke="{palette.border}"/>')
     text(
         32,
         666,
@@ -209,21 +208,21 @@ def dashboard(
         "Core complete = poster + background + theme; "
         "season completeness is not tracked.",
         size=12,
-        color=muted,
+        color=palette.muted,
     )
     text(
         32,
         758,
         f"Source snapshot {generated_at[:10]} · {revision[:7]}",
         size=12,
-        color=muted,
+        color=palette.muted,
     )
     text(
         808,
         758,
         "Refreshes with each catalog publication",
         size=12,
-        color=muted,
+        color=palette.muted,
         anchor="end",
     )
     parts.extend(("</g>", "</svg>\n"))

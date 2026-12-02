@@ -40,6 +40,7 @@ lazy from schema.contract import (
     entry_fields,
     entry_identities,
     entry_repo_path,
+    has_unsafe_url_characters,
     preset_art_urls,
     preset_image_path,
     preset_repo_path,
@@ -440,15 +441,14 @@ def public_https_destination(
     except ValueError as exc:
         raise ValueError("URL is malformed") from exc
     host_allowed = allowed_hosts is None or parsed.hostname in allowed_hosts
+    https = parsed.scheme == "https" and parsed.hostname is not None
+    credentials = parsed.username is not None or parsed.password is not None
     if (
-        parsed.scheme != "https"
-        or parsed.hostname is None
-        or not host_allowed
+        not https
         or port not in (None, 443)
-        or parsed.username is not None
-        or parsed.password is not None
-        or any(ord(char) < 33 for char in url)
-        or "\\" in url
+        or not host_allowed
+        or credentials
+        or has_unsafe_url_characters(url)
     ):
         raise ValueError(
             "URL must use public HTTPS on an allowed host without credentials"

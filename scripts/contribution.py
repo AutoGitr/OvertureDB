@@ -230,6 +230,31 @@ def _parse_seasons(body: str, media_type: str) -> list[dict[str, Any]]:
     return seasons
 
 
+def _parse_year(body: str, media_type: str) -> int | None:
+    """The form's release year, which a collection never has."""
+    year_line = _first_non_empty_line(extract_field(body, "Year"))
+    if not year_line:
+        return None
+    if not re.fullmatch(r"\d{4}", year_line) or int(year_line) < 1000:
+        raise ValueError("Year must be a four-digit release year.")
+    if media_type == "collection":
+        raise ValueError("Collections have no release year.")
+    return int(year_line)
+
+
+def _parse_theme(body: str) -> tuple[str | None, bool]:
+    """The form's YouTube theme, and whether it says the title has none."""
+    youtube_id = clean_youtube_id(
+        _first_non_empty_line(extract_field(body, "YouTube theme video ID"))
+    )
+    no_theme = bool(
+        re.search(r"- \[x\]", extract_field(body, "No theme") or "", re.IGNORECASE)
+    )
+    if no_theme and youtube_id:
+        raise ValueError("Give a theme or check No theme, not both.")
+    return youtube_id, no_theme
+
+
 def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
     media_type = _extract_media_type(labels)
 
@@ -238,15 +263,7 @@ def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
     if not title:
         raise ValueError("Missing Title field.")
 
-    year_raw = extract_field(body, "Year")
-    year = None
-    year_line = _first_non_empty_line(year_raw)
-    if year_line:
-        if not re.fullmatch(r"\d{4}", year_line) or int(year_line) < 1000:
-            raise ValueError("Year must be a four-digit release year.")
-        year = int(year_line)
-        if media_type == "collection":
-            raise ValueError("Collections have no release year.")
+    year = _parse_year(body, media_type)
 
     tmdb_id, tvdb_id, imdb_id = _parse_external_ids(body, media_type)
 
@@ -269,14 +286,7 @@ def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
 
     seasons = _parse_seasons(body, media_type)
 
-    yt_raw = extract_field(body, "YouTube theme video ID")
-    youtube_id = clean_youtube_id(_first_non_empty_line(yt_raw))
-
-    no_theme = bool(
-        re.search(r"- \[x\]", extract_field(body, "No theme") or "", re.IGNORECASE)
-    )
-    if no_theme and youtube_id:
-        raise ValueError("Give a theme or check No theme, not both.")
+    youtube_id, no_theme = _parse_theme(body)
 
     reason_raw = extract_field(body, "Reason for modification")
     modification_reason = reason_raw.strip() if reason_raw else None

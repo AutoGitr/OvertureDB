@@ -23,7 +23,7 @@ def main() -> None:
     if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
         return
     event: dict[str, Any] = json.loads(
-        Path(os.environ["GITHUB_EVENT_PATH"]).read_text()
+        Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")
     )
     pr = event["pull_request"]
     diff = git(
