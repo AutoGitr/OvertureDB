@@ -16,14 +16,15 @@ what changed, and they choose whether to take those parts.
 ## Contributing a preset
 
 1. In Overture, build the collections and groups as you would for yourself.
-2. Click **Export**, the download icon on the group's or the collection's page
-   in Overture; to export several at once, filter the collection sidebar to
-   them and choose **Export as a file** under the Filters popup's collection
-   operations. Overture downloads the file and says what it left out and why.
-3. Click **Contribute to OvertureDB** in the export's notice to open the preset form, attach
-   the file under **Preset file**, give the preset a title, description and
-   category, and submit it. The bot previews what the preset adds and what it
-   needs, such as a TMDB token.
+2. Click the GitHub badge on the group's page, or on the collection's
+   **Configure** tab. It opens the preset form with the title and the exported
+   file filled in; its tooltip says what the export left out and why.
+3. Give the preset a description and category, and submit it. A file too long
+   for a link is not filled in: click **Export**, the download icon beside the
+   badge, and attach the file under **Preset file**. To share several
+   collections at once, filter the collection sidebar to them and choose
+   **Export as a file** under the Filters popup's collection operations. The bot
+   previews what the preset adds and what it needs, such as a TMDB token.
 
 ## Changing or removing a preset
 
