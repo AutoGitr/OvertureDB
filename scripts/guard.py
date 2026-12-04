@@ -11,6 +11,11 @@ MAINTAINERS = {"OWNER", "MEMBER"}
 
 
 def validate_changes(pr: dict[str, Any], changed: list[str]) -> None:
+    """Require catalog changes in a pull request to come from maintainers.
+
+    Raises:
+        ValueError: Someone else changes ``data/``.
+    """
     if pr["author_association"] not in MAINTAINERS and any(
         path.startswith("data/") for path in changed
     ):
@@ -20,6 +25,7 @@ def validate_changes(pr: dict[str, Any], changed: list[str]) -> None:
 
 
 def main() -> None:
+    """Check the pull request the workflow runs for."""
     if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
         return
     event: dict[str, Any] = json.loads(

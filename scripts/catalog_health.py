@@ -41,6 +41,8 @@ _THEMERRDB_PREFIX = "youtube_id_themerrdb "
 
 
 class EntryState(TypedDict, closed=True):
+    """The last health check of one entry."""
+
     checked: str
     hash: str
     problems: list[str]
@@ -48,6 +50,8 @@ class EntryState(TypedDict, closed=True):
 
 
 class State(TypedDict, closed=True):
+    """The health checks of every entry, as ``state/health`` keeps them."""
+
     entries: dict[str, EntryState]
 
 
@@ -59,6 +63,7 @@ class Findings(NamedTuple):
 
 
 def empty_state() -> State:
+    """Return a state that holds no checks."""
     return {"entries": {}}
 
 
@@ -102,6 +107,7 @@ def _checked_art_fields(record: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def artwork_findings(entry: dict[str, Any]) -> Findings:
+    """Return what is broken in an entry's art, and what is below the recommendation."""
     findings = Findings([], [])
     for kind, url in sorted(set(_checked_art_fields(entry))):
         try:
@@ -165,6 +171,7 @@ def check_health(
 
 
 def describe(path: str, entries: dict[str, dict[str, Any]]) -> str:
+    """Return the entry at *path* as the report names it."""
     entry = entries[path]
     if "preset" in entry:
         return f"`{path}` {entry['preset']['title']}"
@@ -175,6 +182,7 @@ def describe(path: str, entries: dict[str, dict[str, Any]]) -> str:
 def render(
     state: State, entries: dict[str, dict[str, Any]], *, limit: int = HEALTH_LIMIT
 ) -> str:
+    """Return the health report of *state*, listing at most *limit* entries."""
     checked = sum(1 for path in entries if path in state["entries"])
     lines = [
         (
@@ -226,6 +234,7 @@ def render(
 
 
 def publish_report(repo: str, body: str) -> None:
+    """Write *body* as the open health issue, opening one if there is none."""
     query = urlencode({"labels": HEALTH_LABEL, "state": "open", "per_page": 100})
     existing = next(
         (
@@ -251,6 +260,7 @@ def publish_report(repo: str, body: str) -> None:
 
 
 def main() -> int:
+    """Check the next entries and publish the report, returning the exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--limit",

@@ -182,12 +182,19 @@ def _create_new_entry(
 
 
 def process_themerr_item(
-    item_data: dict[str, Any],
+    record: object,
     media_type: str,
     index: EntryIndex,
     data_dir: Path,
 ) -> str:
-    """Process a single ThemerrDB JSON record."""
+    """Process a single ThemerrDB JSON record.
+
+    Raises:
+        ValueError: The record is not a JSON object.
+    """
+    if not isinstance(record, dict):
+        raise ValueError("ThemerrDB record must be an object")
+    item_data = cast("dict[str, Any]", record)
     tmdb_id = item_data.get("id")
     if type(tmdb_id) is not int or not 0 < tmdb_id <= MAX_EXTERNAL_ID:
         return "skipped_invalid"
@@ -275,11 +282,8 @@ def plan_import(
             stats["scanned"] += 1
 
             try:
-                item_data = json.loads(path.read_text())
-                if not isinstance(item_data, dict):
-                    raise ValueError("ThemerrDB record must be an object")
                 outcome = process_themerr_item(
-                    cast("dict[str, Any]", item_data),
+                    json.loads(path.read_text()),
                     media_type,
                     index,
                     data_dir,
@@ -337,6 +341,7 @@ def import_themerrdb(
 
 
 def main() -> int:
+    """Import ThemerrDB's themes, returning the exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--themerr-dir",

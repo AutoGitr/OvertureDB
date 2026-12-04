@@ -1,5 +1,5 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "subtitle-languages",
     "title": "Subtitle languages",
@@ -21,7 +21,8 @@
           "movie",
           "show"
         ],
-        "top": 15
+        "top": 15,
+        "smart": true
       }
     }
   ]

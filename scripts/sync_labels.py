@@ -12,12 +12,15 @@ lazy from .github import api, pages
 
 
 class Label(TypedDict, closed=True):
+    """A repository label, as ``.github/labels.json`` lists it."""
+
     name: str
     color: str
     description: str
 
 
 def load_labels() -> list[Label]:
+    """Return the labels ``.github/labels.json`` lists."""
     labels: list[Label] = json.loads(
         (Path(__file__).resolve().parents[1] / ".github/labels.json").read_text()
     )
@@ -37,6 +40,11 @@ def load_labels() -> list[Label]:
 
 
 def sync(repo: str, labels: list[Label], *, apply: bool) -> bool:
+    """Make *repo*'s labels match *labels*, applying the changes only with *apply*.
+
+    Returns:
+        Whether any label differed.
+    """
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("Repository must be OWNER/REPO")
     base = f"repos/{repo}"
@@ -79,6 +87,7 @@ def sync(repo: str, labels: list[Label], *, apply: bool) -> bool:
 
 
 def main() -> int:
+    """Check or apply the labels, returning the exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="AutoGitr/OvertureDB")
     mode = parser.add_mutually_exclusive_group()

@@ -316,6 +316,7 @@ def art_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def art_urls(entries: list[dict[str, Any]]) -> set[str]:
+    """Return every art link of *entries*."""
     return {url for entry in entries for _, url in art_fields(entry)}
 
 
@@ -435,6 +436,12 @@ def public_https_destination(
     *,
     allowed_hosts: set[str] | frozenset[str] | None = None,
 ) -> SplitResult:
+    """Return *url* split, once it is public HTTPS resolving only to public addresses.
+
+    Raises:
+        ValueError: The URL is malformed, not public HTTPS on an allowed host, or
+            resolves to a private address.
+    """
     try:
         parsed = urlsplit(url)
         port = parsed.port
@@ -468,6 +475,8 @@ def check_art_destination(url: str) -> None:
 
 
 class ArtRedirectHandler(HTTPRedirectHandler):
+    """Follow an art link's redirects only to public HTTPS destinations."""
+
     max_redirections = 3
 
     @override
@@ -485,6 +494,7 @@ class ArtRedirectHandler(HTTPRedirectHandler):
 
 
 def parse_retry_after(header: str | None, default: float = 2.0) -> float:
+    """Return the seconds a ``Retry-After`` header asks to wait, at least 0.5."""
     if not header:
         return default
     try:
@@ -595,6 +605,7 @@ def _write_bundle(
 
 
 def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) -> None:
+    """Write the published catalog of the entries under *root* to *output*."""
     entries = sorted(
         (entry for _, entry in entry_files(root)),
         key=lambda entry: (
@@ -680,7 +691,55 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
     )
 
 
+def validate_command(entry_paths: list[Path] | None, *, check_urls: bool) -> None:
+    """Validate the catalog, or only *entry_paths*, and its art links with *check_urls*.
+
+    Raises:
+        ValueError: An entry is invalid, or a path is not a catalog entry.
+    """
+    if entry_paths:
+        root = ROOT.resolve()
+        paths = [path.resolve() for path in entry_paths]
+        for path in paths:
+            if (
+                not path.is_file()
+                or not path.is_relative_to(root / "data")
+                or path.suffix != ".json"
+            ):
+                raise ValueError("Contribution must be an existing catalog entry")
+        entries = validate_entries([json.loads(path.read_text()) for path in paths])
+        for path, entry in zip(paths, entries, strict=True):
+            validate_entry_path(path, entry, root)
+        presets = []
+    else:
+        entries = [entry for _, entry in entry_files()]
+        presets = [preset for _, preset in preset_files()]
+    if check_urls:
+        for url in sorted(art_urls(entries) | preset_provider_urls(presets)):
+            check_art_url(url)
+
+
+def build_command(output: Path) -> None:
+    """Build the published catalog of this checkout's commit into *output*.
+
+    Raises:
+        ValueError: The checkout has changes the commit does not hold.
+    """
+    if git("status", "--porcelain", "--untracked-files=all"):
+        raise ValueError(
+            "Build from a clean checkout so source_revision identifies "
+            "the complete source"
+        )
+    revision = git("rev-parse", "HEAD")
+    timestamp = git("show", "-s", "--format=%ct", "HEAD")
+    generated_at = datetime.fromtimestamp(int(timestamp), UTC).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+    build(output, revision=revision, generated_at=generated_at)
+
+
 def main() -> int:
+    """Run the catalog command the arguments name, returning its exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate")
@@ -693,42 +752,9 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "validate":
-            if args.entry:
-                root = ROOT.resolve()
-                paths = [path.resolve() for path in args.entry]
-                for path in paths:
-                    if (
-                        not path.is_file()
-                        or not path.is_relative_to(root / "data")
-                        or path.suffix != ".json"
-                    ):
-                        raise ValueError(
-                            "Contribution must be an existing catalog entry"
-                        )
-                entries = validate_entries(
-                    [json.loads(path.read_text()) for path in paths]
-                )
-                for path, entry in zip(paths, entries, strict=True):
-                    validate_entry_path(path, entry, root)
-                presets = []
-            else:
-                entries = [entry for _, entry in entry_files()]
-                presets = [preset for _, preset in preset_files()]
-            if args.check_urls:
-                for url in sorted(art_urls(entries) | preset_provider_urls(presets)):
-                    check_art_url(url)
+            validate_command(args.entry, check_urls=args.check_urls)
         else:
-            if git("status", "--porcelain", "--untracked-files=all"):
-                raise ValueError(
-                    "Build from a clean checkout so source_revision identifies "
-                    "the complete source"
-                )
-            revision = git("rev-parse", "HEAD")
-            timestamp = git("show", "-s", "--format=%ct", "HEAD")
-            generated_at = datetime.fromtimestamp(int(timestamp), UTC).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"
-            )
-            build(args.output, revision=revision, generated_at=generated_at)
+            build_command(args.output)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f"Catalog validation failed: {exc}", file=sys.stderr)
         return 1

@@ -17,6 +17,7 @@ lazy from schema.contract import (
     PRESET_ISSUE_FORM,
     PRESET_ISSUE_FORM_FIELDS,
     PRESET_SCHEMA,
+    PRESET_VERSION,
     art_source,
     canonical_art_url,
     catalog_art_url,
@@ -53,7 +54,7 @@ def image(width: int, height: int, kind: str = "JPEG") -> bytes:
 
 def preset(**changes: Any) -> dict[str, Any]:
     value: dict[str, Any] = {
-        "preset_version": 1,
+        "preset_version": PRESET_VERSION,
         "preset": {
             "id": "holidays",
             "title": "Holidays",
@@ -65,7 +66,11 @@ def preset(**changes: Any) -> dict[str, Any]:
         "groups": [
             {
                 "name": "Decades",
-                "generator": {"dimension": "decade", "media_types": ["movie"]},
+                "generator": {
+                    "dimension": "decade",
+                    "media_types": ["movie"],
+                    "smart": True,
+                },
             }
         ],
         "collections": [
@@ -188,6 +193,31 @@ def test_a_preset_is_refused_for_what_overture_could_not_add(
         "network sets cannot hold movies": _with(
             preset(), "groups.0.generator.dimension", "network"
         ),
+        "the set holds no shows": _with(
+            preset(),
+            "groups.0.generator",
+            {
+                "dimension": "custom",
+                "media_types": ["movie"],
+                "custom_values": [
+                    {
+                        "name": "Rocky",
+                        "criteria": {
+                            "show": {
+                                "conditions": [
+                                    {
+                                        "kind": "field",
+                                        "field": "title",
+                                        "operator": "contains",
+                                        "value": "Rocky",
+                                    }
+                                ]
+                            }
+                        },
+                    }
+                ],
+            },
+        ),
     }
     for message, value in cases.items():
         with subtests.test(message), pytest.raises(ValueError, match=message):
@@ -214,6 +244,12 @@ def test_a_published_preset_describes_itself_and_links_preset_art(
         "link the preset's own images": _with(
             preset(), art, {"poster": {"url": POSTER.replace("holidays", "other")}}
         ),
+        "set it to true, as Plex tests all it selects by": _with(
+            preset(), "groups.0.generator.smart", False
+        ),
+        "set it to false, as it selects by a list or a fact Plex lacks": _with(
+            preset(), "collections.0.smart", True
+        ),
     }
     # What a collection requests, labels or shows, and its art and themes, are
     # the adding install's own, so a preset has no place for them.
@@ -231,9 +267,12 @@ def test_the_bundle_keeps_each_preset_for_its_reader_to_check() -> None:
     assert read_presets(data) == (header, [preset(), {"unknown": True}])
     for bundle, message in (
         (b"[]", "not an OvertureDB presets bundle"),
-        (b'{"preset_version": 2}', "Unsupported"),
-        (b'{"preset_version": 1, "presets": {}}', "no presets list"),
-        (b'{"preset_version": 1, "presets": []}', "header is incomplete"),
+        (b'{"preset_version": %d}' % (PRESET_VERSION + 1), "Unsupported"),
+        (b'{"preset_version": %d, "presets": {}}' % PRESET_VERSION, "no presets list"),
+        (
+            b'{"preset_version": %d, "presets": []}' % PRESET_VERSION,
+            "header is incomplete",
+        ),
     ):
         with pytest.raises(ValueError, match=message):
             read_presets(bundle)

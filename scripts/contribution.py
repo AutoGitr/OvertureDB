@@ -37,6 +37,8 @@ class NoChangesError(ValueError):
 
 @dataclass
 class ParsedContribution:
+    """What a contribution issue's form gives."""
+
     media_type: str
     title: str
     year: int | None
@@ -70,8 +72,9 @@ def clean_art_url(raw_url: str | None) -> str | None:
 
 
 def unwrap(raw: str | None) -> str | None:
-    """Return a submitted value without the quotes, angle brackets or Markdown
-    link around it, or ``None`` when the field was left empty.
+    """Return a submitted value without its quotes, angle brackets or Markdown link.
+
+    ``None`` when the field was left empty.
     """
     value = (raw or "").strip()
     if not value or value == NO_RESPONSE:
@@ -86,6 +89,7 @@ def unwrap(raw: str | None) -> str | None:
 
 
 def clean_youtube_id(raw_id: str | None) -> str | None:
+    """Return the YouTube video ID in a submitted link or ID."""
     val = unwrap(raw_id)
     if val is None:
         return None
@@ -102,6 +106,7 @@ def clean_youtube_id(raw_id: str | None) -> str | None:
 
 
 def extract_field(body: str, heading: str) -> str | None:
+    """Return the text under the form's *heading*, if it is there."""
     lines = body.splitlines()
     target_heading = f"### {heading}".strip()
     capturing = False
@@ -256,6 +261,7 @@ def _parse_theme(body: str) -> tuple[str | None, bool]:
 
 
 def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
+    """Return what a contribution issue's form gives."""
     media_type = _extract_media_type(labels)
 
     title_raw = extract_field(body, "Title")
@@ -317,6 +323,7 @@ def reason_text(reason: str | None) -> str:
 
 
 def build_candidate_entry(parsed: ParsedContribution) -> dict[str, Any]:
+    """Return the catalog entry a contribution would make."""
     values: dict[str, Any] = {
         "year": parsed.year,
         "tmdb_id": parsed.tmdb_id,

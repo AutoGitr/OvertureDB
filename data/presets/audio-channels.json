@@ -1,5 +1,5 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "audio-channels",
     "title": "Audio channels",
@@ -20,7 +20,8 @@
         "media_types": [
           "movie",
           "show"
-        ]
+        ],
+        "smart": true
       }
     }
   ]

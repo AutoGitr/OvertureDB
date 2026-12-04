@@ -1,5 +1,5 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "genres",
     "title": "Genres",
@@ -19,7 +19,8 @@
         "media_types": [
           "movie",
           "show"
-        ]
+        ],
+        "smart": true
       },
       "minimum_items": 5
     }

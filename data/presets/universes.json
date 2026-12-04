@@ -1,13 +1,14 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "universes",
     "title": "Universes",
-    "description": "Shared universes such as Star Wars, Middle Earth and the Marvel Cinematic Universe, made of their TMDB franchises and lists.",
+    "description": "Shared universes such as Star Wars, Middle Earth and the Marvel Cinematic Universe, each one collection of its movies and shows from their TMDB franchises, titles and lists.",
     "category": "franchises",
     "tags": [],
     "media_types": [
-      "movie"
+      "movie",
+      "show"
     ]
   },
   "groups": [
@@ -18,360 +19,985 @@
       "generator": {
         "dimension": "custom",
         "media_types": [
-          "movie"
+          "movie",
+          "show"
         ],
         "title_format": "{value}",
         "custom_values": [
           {
             "name": "Alien / Predator",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 8091
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 8091
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 399
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 115762
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 135416
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 399
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Arrowverse",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        1412,
+                        60735,
+                        62688,
+                        62643,
+                        71663,
+                        89247
+                      ]
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 115762
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Batman",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 120794
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 263
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 948485
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Conjuring Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 313086
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 313086
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 402074
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 968052
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 402074
-                  }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 968052
-                  }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "DC Animated Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "mdblist",
-                    "identifiers": [
-                      "johnfawkes/dca"
-                    ]
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "mdblist",
+                      "identifiers": [
+                        "johnfawkes/dca"
+                      ]
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "mdblist",
+                      "identifiers": [
+                        "johnfawkes/dca"
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "DC Extended Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "mdblist",
-                    "identifiers": [
-                      "fa11en82/dc-extended-universe"
-                    ]
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "mdblist",
+                      "identifiers": [
+                        "fa11en82/dc-extended-universe"
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is",
+                    "value": "dc extended universe (dceu)"
                   }
-                },
-                {
-                  "kind": "field",
-                  "field": "tmdb_keyword",
-                  "operator": "is",
-                  "value": "dc extended universe (dceu)"
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "mdblist",
+                      "identifiers": [
+                        "fa11en82/dc-extended-universe"
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is",
+                    "value": "dc extended universe (dceu)"
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "DC Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_list",
-                    "list_ids": [
-                      8642250
-                    ]
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_list",
+                      "list_ids": [
+                        8642250
+                      ]
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_list",
+                      "list_ids": [
+                        8642250
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Fast & Furious",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 9485
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 9485
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        384018
+                      ]
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Godzilla",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 535313
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1474814
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1539140
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Halloween",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 91361
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 126209
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "In Association With Marvel",
+            "criteria": {
+              "movie": {
+                "mode": "all",
+                "conditions": [
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is_not",
+                    "value": "marvel cinematic universe (mcu)"
+                  }
+                ],
+                "groups": [
+                  {
+                    "mode": "any",
+                    "conditions": [
+                      {
+                        "kind": "field",
+                        "field": "company",
+                        "operator": "is",
+                        "value": "Marvel Entertainment"
+                      },
+                      {
+                        "kind": "field",
+                        "field": "company",
+                        "operator": "is",
+                        "value": "Marvel Enterprises"
+                      }
+                    ],
+                    "groups": []
+                  }
+                ]
+              },
+              "show": {
+                "mode": "all",
+                "conditions": [
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is_not",
+                    "value": "marvel cinematic universe (mcu)"
+                  }
+                ],
+                "groups": [
+                  {
+                    "mode": "any",
+                    "conditions": [
+                      {
+                        "kind": "field",
+                        "field": "company",
+                        "operator": "is",
+                        "value": "Marvel Entertainment"
+                      },
+                      {
+                        "kind": "field",
+                        "field": "company",
+                        "operator": "is",
+                        "value": "Marvel Enterprises"
+                      }
+                    ],
+                    "groups": []
+                  }
+                ]
+              }
             }
           },
           {
             "name": "Marvel Cinematic Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "field",
-                  "field": "tmdb_keyword",
-                  "operator": "is",
-                  "value": "marvel cinematic universe (mcu)"
-                }
-              ],
-              "groups": []
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is",
+                    "value": "marvel cinematic universe (mcu)"
+                  }
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "field",
+                    "field": "tmdb_keyword",
+                    "operator": "is",
+                    "value": "marvel cinematic universe (mcu)"
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Middle Earth",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 119
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 119
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 121938
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 141290
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 121938
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        84773
+                      ]
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 141290
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "MonsterVerse",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1767969
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1539140
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Mortal Kombat",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 9818
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 848690
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Mummy Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 1733
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1733
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 116669
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Planet of the Apes",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1709
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 173710
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Rocky / Creed",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 1575
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1575
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 553717
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Sony's Spider-Man Universe",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 558216
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        526896,
+                        539972,
+                        634492
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Spider-Man",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 556
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 125574
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 531241
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 573436
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Star Trek",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 151
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 151
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 115570
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 115575
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 115570
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        253,
+                        655,
+                        580,
+                        1855,
+                        1992,
+                        314,
+                        103516,
+                        67198,
+                        82491,
+                        85948,
+                        85949,
+                        106393
+                      ]
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 115575
-                  }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Star Wars Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 10
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 10
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 133830
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 302331
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 133830
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        85536,
+                        71412,
+                        3478,
+                        105971,
+                        92830,
+                        83867,
+                        60554,
+                        82856,
+                        115036,
+                        114461,
+                        202879,
+                        114478,
+                        79093,
+                        4194,
+                        203085
+                      ]
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 302331
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Teenage Mutant Ninja Turtles",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1582
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 401562
+                    }
                   }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "View Askewniverse",
+            "criteria": {
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 182813
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        2293,
+                        2255,
+                        1832,
+                        2294,
+                        440472
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "Wizarding World",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 1241
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 1241
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 435259
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 435259
-                  }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
             }
           },
           {
             "name": "X-Men Universe",
             "criteria": {
-              "mode": "any",
-              "conditions": [
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 748
+              "movie": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 748
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 453993
+                    }
+                  },
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_collection",
+                      "collection_id": 448150
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 453993
+                ],
+                "groups": []
+              },
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        67195,
+                        73375,
+                        138502
+                      ]
+                    }
                   }
-                },
-                {
-                  "kind": "source",
-                  "operator": "is",
-                  "source": {
-                    "type": "tmdb_collection",
-                    "collection_id": 448150
-                  }
-                }
-              ],
-              "groups": []
+                ],
+                "groups": []
+              }
             }
           }
         ]

@@ -46,6 +46,15 @@ is never replaced by accident.
   automatic art and themes, separators, requests for missing titles, member
   labels and Radarr and Sonarr tags are the person's own, so a preset has no
   place for them and their own defaults decide.
+- Smart collections and sets exactly where Plex tests everything they select
+  by itself, for each media type they hold, such as genres or decades: Plex
+  then keeps them current, with play state per user. One that selects by a
+  list, a TMDB source or a fact only TMDB has, such as a TMDB keyword, is
+  regular. The check names the choice that differs; Overture makes either kind
+  regular on Jellyfin and Emby.
+- A custom set's collections have criteria per media type, and each makes
+  collections only of the media types it names, such as a universe whose
+  movies come from TMDB franchises and whose shows are named by TMDB ID.
 - At most 50 collections and 10 groups.
 
 ## Images

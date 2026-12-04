@@ -78,6 +78,7 @@ select = [
     "BLE",    # flake8-blind-except: every `except Exception` names why it is a boundary
     "C4",     # flake8-comprehensions: optimal comprehension syntax
     "C90",    # mccabe: cyclomatic complexity check
+    "D",      # pydocstyle: a docstring's one-line summary and layout, by the Google convention
     "DTZ",    # flake8-datetimez: enforce timezone-aware datetimes
     "E",      # pycodestyle errors
     "ERA",    # eradicate: no commented-out code
@@ -115,6 +116,7 @@ select = [
     "TC",     # flake8-type-checking
     "TD",     # flake8-todos
     "TID",    # flake8-tidy-imports
+    "TRY",    # tryceratops: narrow try bodies and log a caught exception with its traceback
     "UP",     # pyupgrade
     "W",      # pycodestyle warnings
     "YTT",    # flake8-2020
@@ -128,11 +130,18 @@ select = [
     "PLW1514",  # text I/O without an explicit encoding reads the locale's
 ]
 ignore = [
+    "D105",    # undocumented-magic-method: Python defines what each magic method does
+    "D107",    # undocumented-public-init: the Google style documents construction on the class
     "PLR0911", # too-many-return-statements: validation guards return early
     "PLR0913", # too-many-arguments: covered by McCabe complexity
     "PLR0917", # too-many-positional-arguments: duplicate of PLR0913
     "PLR2004", # magic-value-comparison: HTTP statuses and limits read better inline
+    "TRY003",  # raise-vanilla-args: an exception's message is written where it is raised, saying what happened there
+    "TRY004",  # type-check-without-type-error: Pydantic validators must raise ValueError, which it reads as a validation error
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 # These entry points intentionally report results and errors to the terminal.
 [tool.ruff.lint.per-file-ignores]
@@ -141,8 +150,9 @@ ignore = [
 "scripts/import_themerrdb.py" = ["T201"]
 "scripts/sync_labels.py" = ["T201"]
 # Tests validate with assertions; fakes take the arguments of what they replace,
-# and test classes group tests that need no instance.
-"tests/**" = ["S101", "ARG", "FBT", "PLR6301"]
+# and test classes group tests that need no instance. A test's name says what
+# holds, and its fakes and fixtures are named for what they stand in for.
+"tests/**" = ["S101", "ARG", "FBT", "PLR6301", "D1"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 # Every module-level import is deferred to first use (PEP 810), which also makes

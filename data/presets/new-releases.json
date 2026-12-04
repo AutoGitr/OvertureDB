@@ -1,5 +1,5 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "new-releases",
     "title": "New releases",
@@ -29,7 +29,8 @@
           ],
           "groups": []
         }
-      }
+      },
+      "smart": true
     },
     {
       "title": "New Episodes",

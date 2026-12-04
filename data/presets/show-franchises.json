@@ -1,0 +1,650 @@
+{
+  "preset_version": 2,
+  "preset": {
+    "id": "show-franchises",
+    "title": "Show Franchises",
+    "description": "Shows that share a franchise, such as Doctor Who, NCIS and The Walking Dead with their spin-offs, one collection each, in release order.",
+    "category": "franchises",
+    "tags": [],
+    "media_types": [
+      "show"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Show Franchises",
+      "generator": {
+        "dimension": "custom",
+        "media_types": [
+          "show"
+        ],
+        "title_format": "{value}",
+        "custom_values": [
+          {
+            "name": "9-1-1",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        75219,
+                        89393
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Archie Comics",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        951,
+                        25641,
+                        4489,
+                        24211,
+                        9829,
+                        605,
+                        69050,
+                        79242,
+                        87539
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Bosch",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        60585,
+                        153657
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "CSI",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        1431,
+                        1620,
+                        2458,
+                        122194,
+                        61811
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Death in Paradise",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        41956,
+                        205072,
+                        244978
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Doctor Who",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        121,
+                        57243,
+                        1057,
+                        424,
+                        203,
+                        64073,
+                        239770
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Father Brown",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        61511,
+                        157282
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "FBI",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        80748,
+                        94372,
+                        121658
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Game of Thrones",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        1399,
+                        94997
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Inspector Morse",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        3476,
+                        44264,
+                        2343
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Law & Order",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        549,
+                        2734,
+                        4601,
+                        3357,
+                        32632,
+                        72496,
+                        106158,
+                        7098
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "NCIS",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        4614,
+                        17610,
+                        124271,
+                        61387,
+                        4376,
+                        157950,
+                        243006,
+                        247732,
+                        319800
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "One Chicago",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        44006,
+                        58841,
+                        62650,
+                        67993
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Power",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        54650,
+                        97890,
+                        124394,
+                        119845
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Pretty Little Liars",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        31917,
+                        46958,
+                        79863,
+                        110531
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Reacher",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        108978,
+                        273207
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "The Real Housewives",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        10222,
+                        34268,
+                        32390,
+                        17380,
+                        18204,
+                        65300,
+                        31493,
+                        217065,
+                        14808,
+                        136105,
+                        61868,
+                        39283,
+                        62087,
+                        76474,
+                        70612,
+                        110381,
+                        70463,
+                        67480,
+                        196592,
+                        139703,
+                        126149,
+                        59556,
+                        113333,
+                        214463,
+                        131449,
+                        216849
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "The Rookie",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        79744,
+                        201992
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "RuPaul's Drag Race",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        8514,
+                        200870,
+                        212798,
+                        38409,
+                        200865,
+                        67482,
+                        124045,
+                        216276,
+                        77233,
+                        92611,
+                        98888,
+                        94038,
+                        127841,
+                        67564,
+                        122692,
+                        139203,
+                        203734,
+                        108934,
+                        204701,
+                        210689,
+                        155431,
+                        106475,
+                        152261,
+                        66769
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Spartacus",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        46296,
+                        240459
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Stargate",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        4629,
+                        2290,
+                        5148,
+                        72925
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "The Twilight Zone",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        6357,
+                        1918,
+                        83135,
+                        16399
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "The Walking Dead",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        1402,
+                        62286,
+                        94305,
+                        194583,
+                        211684,
+                        206586
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          },
+          {
+            "name": "Yellowstone",
+            "criteria": {
+              "show": {
+                "mode": "any",
+                "conditions": [
+                  {
+                    "kind": "source",
+                    "operator": "is",
+                    "source": {
+                      "type": "tmdb_item",
+                      "tmdb_ids": [
+                        73586,
+                        157744,
+                        118357,
+                        157732
+                      ]
+                    }
+                  }
+                ],
+                "groups": []
+              }
+            }
+          }
+        ]
+      },
+      "minimum_items": 2,
+      "order_type": "release.asc"
+    }
+  ]
+}

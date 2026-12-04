@@ -9,6 +9,8 @@ lazy from schema.contract import ENTRY_FOLDERS, POSTER_FIELDS
 
 @dataclass
 class Counts:
+    """How many titles of a group hold each kind of art and theme."""
+
     titles: int = 0
     posters: int = 0
     backgrounds: int = 0
@@ -48,6 +50,8 @@ def summarize(entries: list[dict[str, Any]]) -> dict[str, Counts]:
 
 
 class Statistics(TypedDict, closed=True):
+    """The statistics the README is written from."""
+
     source_revision: str
     generated_at: str
     counts: dict[str, dict[str, int]]
@@ -56,6 +60,7 @@ class Statistics(TypedDict, closed=True):
 def statistics_json(
     groups: dict[str, Counts], *, revision: str, generated_at: str
 ) -> Statistics:
+    """Return the statistics of *groups*, stamped with the catalog's revision."""
     return {
         "source_revision": revision,
         "generated_at": generated_at,

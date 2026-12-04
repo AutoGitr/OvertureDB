@@ -76,6 +76,8 @@ MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
 
 @dataclass(slots=True, frozen=True)
 class Plan:
+    """What approving a contribution issue would commit, and its preview."""
+
     kind: str
     headline: str
     commit_body: str
@@ -87,10 +89,16 @@ class Plan:
 
 
 def issue_labels(issue: dict[str, Any]) -> set[str]:
+    """Return the names of the issue's labels."""
     return {label["name"] for label in issue["labels"]}
 
 
 def contribution_kind(issue: dict[str, Any]) -> str:
+    """Return the kind of contribution the issue is, from its labels.
+
+    Raises:
+        ValueError: The issue is not one open issue of a single kind.
+    """
     labels = issue_labels(issue)
     kinds = labels & KINDS
     if issue["state"] != "open" or "pull_request" in issue or len(kinds) != 1:
@@ -115,6 +123,7 @@ def with_kind_label(repo: str, issue: dict[str, Any]) -> dict[str, Any]:
 
 
 def parse_command(body: str) -> tuple[str, str] | None:
+    """Return the bot command a comment gives and its reason, if it gives one."""
     match = re.fullmatch(
         r"@OvertureDB-bot (approve|reject)(?:[ \t]+([^\r\n]+))?", body.strip()
     )
@@ -128,14 +137,18 @@ def _permission(repo: str, actor: str) -> str:
 
 
 def can_write(repo: str, actor: str) -> bool:
+    """Return whether *actor* may write to *repo*."""
     return _permission(repo, actor) in {"admin", "maintain", "write"}
 
 
 def is_admin(repo: str, actor: str) -> bool:
+    """Return whether *actor* administers *repo*."""
     return _permission(repo, actor) == "admin"
 
 
 class AttachmentRedirectHandler(HTTPRedirectHandler):
+    """Follow an attachment's redirects only to GitHub's attachment hosts."""
+
     max_redirections = 3
 
     @override
@@ -174,6 +187,11 @@ def download_attachment(url: str, limit: int) -> bytes:
 
 
 def download_archive(body: str, target: Path) -> None:
+    """Download the one selections ZIP attached to *body* to *target*.
+
+    Raises:
+        ValueError: *body* does not attach exactly one.
+    """
     urls = set(ATTACHMENT.findall(body))
     if len(urls) != 1:
         raise ValueError("Attach exactly one GitHub-hosted selections ZIP.")
@@ -181,6 +199,7 @@ def download_archive(body: str, target: Path) -> None:
 
 
 def fenced(value: str, language: str = "text") -> str:
+    """Return *value* in a Markdown code fence longer than any backtick run in it."""
     fence = "`" * max(
         3, max((len(m[0]) + 1 for m in re.finditer(r"`+", value)), default=3)
     )
@@ -324,6 +343,7 @@ def _format_conflict_message(message: str) -> str:
 
 
 def format_bulk_errors(errors: list[str]) -> str:
+    """Return a bulk contribution's validation errors as a comment."""
     count = len(errors)
     s = "s" if count != 1 else ""
     lines = [
@@ -593,6 +613,7 @@ def evaluate_issue(repo: str, issue: dict[str, Any], root: Path) -> Plan:
 
 
 def find_preview_comment(repo: str, number: int) -> dict[str, Any] | None:
+    """Return the bot's preview comment on the issue, if any."""
     comments = github.pages(f"repos/{repo}/issues/{number}/comments?per_page=100")
     return next(
         (
@@ -606,6 +627,7 @@ def find_preview_comment(repo: str, number: int) -> dict[str, Any] | None:
 
 
 def upsert_comment(repo: str, number: int, body: str) -> dict[str, Any]:
+    """Write the bot's comment on the issue, editing its preview if there is one."""
     existing = find_preview_comment(repo, number)
     if existing and existing["body"] == body:
         return existing
@@ -619,6 +641,7 @@ def upsert_comment(repo: str, number: int, body: str) -> dict[str, Any]:
 
 
 def sync_edit_label(repo: str, issue: dict[str, Any], *, is_modification: bool) -> None:
+    """Label the issue an edit exactly when it modifies an existing entry."""
     labels = issue_labels(issue)
     number = issue["number"]
     if is_modification and "edit" not in labels:
@@ -634,6 +657,7 @@ def _commands_footer() -> str:
 def preview_issue(
     repo: str, issue: dict[str, Any], root: Path, *, notice: str = ""
 ) -> None:
+    """Comment what approving the issue would commit, or what it needs first."""
     number = issue["number"]
     try:
         plan = evaluate_issue(repo, issue, root)
@@ -653,6 +677,7 @@ def preview_issue(
 def post_preview(
     repo: str, issue: dict[str, Any], plan: Plan, *, notice: str = ""
 ) -> None:
+    """Comment *plan* as the issue's preview, with *notice* above it."""
     sync_edit_label(repo, issue, is_modification=plan.is_modification)
     parts = [f"{MARKER}\n<!-- fingerprint: {plan.fingerprint} -->"]
     if notice:
@@ -665,6 +690,11 @@ def post_preview(
 def approved_plan(
     repo: str, issue: dict[str, Any], comment: dict[str, Any], root: Path
 ) -> Plan | None:
+    """Return the plan an approval commits, once its preview is current.
+
+    An issue its approval leaves unchanged is closed, and one that needs
+    attention is commented on; both return None.
+    """
     number = issue["number"]
     existing = find_preview_comment(repo, number)
     match = FINGERPRINT_RE.search(existing["body"]) if existing else None
@@ -713,6 +743,12 @@ def approved_plan(
 def approve_issue(
     repo: str, issue: dict[str, Any], comment: dict[str, Any], root: Path
 ) -> None:
+    """Commit the issue's approved plan to ``main`` and close the issue.
+
+    Raises:
+        RuntimeError: Validation or publication did not complete.
+        OSError: Validation or publication did not complete.
+    """
     plan: Plan | None = None
 
     def prepare(candidate: Path) -> publication.Commit | None:
@@ -754,6 +790,7 @@ def approve_issue(
 
 
 def reject_issue(repo: str, issue: dict[str, Any], reason: str) -> None:
+    """Close the issue as rejected, giving *reason* when there is one."""
     number = issue["number"]
     body = f"{MARKER}\n**Rejected**" + (f"\n\n**Reason:** {reason}" if reason else "")
     upsert_comment(repo, number, body)
@@ -785,6 +822,11 @@ def approval_is_current(
 
 
 def main() -> None:
+    """Answer the GitHub event the workflow runs for.
+
+    Raises:
+        ValueError: The workflow does not run on ``main``.
+    """
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("Contribution automation must run on main")
     repo = os.environ["GITHUB_REPOSITORY"]

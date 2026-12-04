@@ -1,5 +1,5 @@
 {
-  "preset_version": 1,
+  "preset_version": 2,
   "preset": {
     "id": "most-played",
     "title": "Most played",
@@ -30,7 +30,8 @@
           "groups": []
         }
       },
-      "limit": 20
+      "limit": 20,
+      "smart": true
     },
     {
       "title": "Recently Played Shows",
@@ -50,7 +51,8 @@
           "groups": []
         }
       },
-      "limit": 20
+      "limit": 20,
+      "smart": true
     }
   ]
 }

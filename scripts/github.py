@@ -26,6 +26,12 @@ def run(
     cwd: Path | None = None,
     timeout: int = 60,
 ) -> str:
+    """Run *executable* with *args* and return what it printed.
+
+    Raises:
+        OSError: The executable is not installed.
+        RuntimeError: It timed out or failed.
+    """
     resolved = shutil.which(executable)
     if resolved is None:
         raise OSError(f"{executable} is required")
@@ -55,6 +61,7 @@ def run(
 
 
 def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
+    """Run the GitHub CLI with *args*, sending *payload* as JSON input."""
     if payload is None:
         return run("gh", *args)
     return run("gh", *args, "--input", "-", stdin=json.dumps(payload))
@@ -73,6 +80,7 @@ def api(
 
 
 def pages(path: str) -> list[dict[str, Any]]:
+    """Return every item of a paginated GitHub API listing."""
     result: list[list[dict[str, Any]]] = json.loads(
         gh("api", path, "--paginate", "--slurp")
     )
@@ -80,10 +88,16 @@ def pages(path: str) -> list[dict[str, Any]]:
 
 
 def git(*args: str) -> str:
+    """Run Git with *args* and return what it printed."""
     return run("git", *args)
 
 
 def validate_bot_path(path: str) -> None:
+    """Require *path* to be an entry or preset file the bot may write.
+
+    Raises:
+        ValueError: The bot may not write *path*.
+    """
     folders = "|".join(ENTRY_FOLDERS.values())
     words = PRESET_ID_PATTERN.pattern
     if not (
