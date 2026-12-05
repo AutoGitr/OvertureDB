@@ -263,16 +263,13 @@ def test_a_published_preset_describes_itself_and_links_preset_art(
 
 def test_the_bundle_keeps_each_preset_for_its_reader_to_check() -> None:
     header = {"generated_at": "2026-09-04T12:00:00Z", "source_revision": "a" * 40}
-    data = catalog.dump_presets(header, [preset(), {"unknown": True}])
-    assert read_presets(data) == (header, [preset(), {"unknown": True}])
+    newer = preset(preset_version=PRESET_VERSION + 1)
+    data = catalog.dump_presets(header, [preset(), newer, {"unknown": True}])
+    assert read_presets(data) == (header, [preset(), newer, {"unknown": True}])
     for bundle, message in (
         (b"[]", "not an OvertureDB presets bundle"),
-        (b'{"preset_version": %d}' % (PRESET_VERSION + 1), "Unsupported"),
-        (b'{"preset_version": %d, "presets": {}}' % PRESET_VERSION, "no presets list"),
-        (
-            b'{"preset_version": %d, "presets": []}' % PRESET_VERSION,
-            "header is incomplete",
-        ),
+        (b'{"presets": {}}', "no presets list"),
+        (b'{"presets": []}', "header is incomplete"),
     ):
         with pytest.raises(ValueError, match=message):
             read_presets(bundle)

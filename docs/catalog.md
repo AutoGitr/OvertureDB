@@ -54,16 +54,17 @@ it stands; Overture reads version 4.
 
 ## Presets
 
-`presets.json` holds `preset_version`, `generated_at`, `source_revision` and
-`presets`, the files in `data/presets/`, each as Overture exports collections:
-groups, with the set each runs, and collections, whose criteria are given per
-media type rather than per library. Overture copies a preset into the libraries
+`presets.json` holds `generated_at`, `source_revision` and `presets`, the
+files in `data/presets/`, each as Overture exports collections: groups, with
+the set each runs, and collections, whose criteria are given per media type
+rather than per library. Overture copies a preset into the libraries
 someone picks; when the preset changes, Overture lists what changed and the
 person chooses what of it to take.
 
-`preset_version` increases only when Overture could not read a preset as it
-stands, separately from `schema_version`. Overture checks each preset on its
-own, so one that needs a newer Overture leaves the others usable.
+Each preset names its own `preset_version`, which increases only when Overture
+could not read a preset as it stands, separately from `schema_version`. The
+file has no version of its own: Overture checks each preset on its own, so one
+that needs a newer Overture leaves the others usable.
 
 A preset's images either link TMDB, ThePosterDB, fanart.tv or TheTVDB, or are
 kept in `data/presets/<preset>/` and published under
