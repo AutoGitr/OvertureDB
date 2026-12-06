@@ -15,8 +15,11 @@ if ! uv lock --check; then
     exit 1
 fi
 if [ "$FIX" = true ]; then
+    # Lint fixes first so the formatter cleans up rewritten code; check runs
+    # again after formatting so lines the formatter wraps are seen wrapped.
+    uv run --locked ruff check --fix-only scripts schema tests
     uv run --locked ruff format scripts schema tests
-    uv run --locked ruff check --fix scripts schema tests
+    uv run --locked ruff check scripts schema tests
 else
     uv run --locked ruff format --check scripts schema tests
     uv run --locked ruff check scripts schema tests
