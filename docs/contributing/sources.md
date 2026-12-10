@@ -25,5 +25,4 @@ overlay collection posters are accepted from TMDB and ThePosterDB only.
 keep an image no other source holds, such as a Holidays poster, in the
 repository; catalog entries never link those.
 
-The rules live in `schema/contract.py`, which Overture uses too, so a link
-Overture accepts is a link the catalog accepts.
+Overture applies the same rules, from `schema/contract.py`.

@@ -6,8 +6,7 @@ description: Sets whose artwork keeps a franchise or series consistent.
 
 # Example poster sets
 
-When you pick artwork from a set, aim to contribute that set's artwork for
-every item it covers, so the whole franchise or series looks alike.
+When you pick from a set, contribute it for every title it covers.
 
 | Series / category                        | Poster set link                       | Notes                                                                                   |
 | :--------------------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------- |

@@ -6,16 +6,13 @@ description: The published files, the entry format and how entries are identifie
 
 # The catalog
 
-The catalog is published to GitHub Pages at
-`https://autogitr.github.io/OvertureDB/` once a day, after the ThemerrDB
-import, so the day's approved contributions and imported themes go out in one
-deploy.
+The catalog is published daily to `https://autogitr.github.io/OvertureDB/`,
+after the ThemerrDB import.
 
 ## Published files
 
-Each schema version publishes a self-contained bundle under `v<schema_version>/`
-(currently `v4/`), which Overture downloads alongside the root compatibility
-files:
+Each schema version has a self-contained bundle under `v<schema_version>/`
+(currently `v4/`), mirrored at the root for compatibility:
 
 | File                                                                  | Contents                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -32,8 +29,7 @@ files:
 | `schema/preset.schema.json`                                           | The JSON Schema of a preset, generated from Overture       |
 | `schema/preset-vocabulary.json`                                       | What presets may test, and where, generated from Overture  |
 
-The build is reproducible: its revision and timestamp come from the source
-commit, and tests verify that the same source builds the same bytes.
+The build is reproducible: the same commit builds the same bytes.
 
 ## The header
 
@@ -54,17 +50,12 @@ it stands; Overture reads version 4.
 
 ## Presets
 
-`presets.json` holds `generated_at`, `source_revision` and `presets`, the
-files in `data/presets/`, each as Overture exports collections: groups, with
-the set each runs, and collections, whose criteria are given per media type
-rather than per library. Overture copies a preset into the libraries
-someone picks; when the preset changes, Overture lists what changed and the
-person chooses what of it to take.
+`presets.json` holds `generated_at`, `source_revision` and `presets`: the
+files in `data/presets/`, in Overture's export format, with criteria per media
+type rather than per library.
 
-Each preset names its own `preset_version`, which increases only when Overture
-could not read a preset as it stands, separately from `schema_version`. The
-file has no version of its own: Overture checks each preset on its own, so one
-that needs a newer Overture leaves the others usable.
+Each preset has its own `preset_version`, raised only when Overture could not
+read it, so a preset needing a newer Overture leaves the others usable.
 
 A preset's images either link TMDB, ThePosterDB, fanart.tv or TheTVDB, or are
 kept in `data/presets/<preset>/` and published under
@@ -108,8 +99,6 @@ conflicting identifiers are refused.
 
 ## Rules
 
-The rules an entry follows, from ID patterns and title length to the aspect
-ratio tolerance, theme length and canonical link forms, live in
-`schema/contract.py` beside the schemas. Overture imports the same contract,
-so what Overture accepts and what the catalog accepts never differ. See
+Entry rules (ID patterns, aspect ratios, theme length, canonical links) live
+in `schema/contract.py`, which Overture imports too; see
 [Development](maintainers/development.md#shared-schema).

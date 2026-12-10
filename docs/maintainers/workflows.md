@@ -18,23 +18,16 @@ description: The automation that reviews, imports, checks and publishes the cata
 
 ## The daily pipeline
 
-Import ThemerrDB runs once a day and calls the rest as reusable workflows:
-Catalog Health, then Publish Catalog, whatever the import did, so the day's
-approved contributions and imported themes go out in one deploy. Neither is
-started by another workflow's run, which a pull request from a fork could
-trigger.
+Import ThemerrDB runs daily and then calls Catalog Health and Publish Catalog
+as reusable workflows, so the day's changes go out in one deploy. Neither is
+triggered by another workflow's run, which a fork's pull request could start.
 
-Each job names the permissions it needs, and no workflow grants any to all of
-its jobs, so a job never holds more than its own; the repository's default
-token reads only.
+Each job declares only the permissions it needs; the default token reads only.
 
 ## Catalog Health
 
-Catalog Health checks 200 entries per daily run, new and changed ones first:
-artwork reachability, the 1% rule and theme availability as problems, and
-artwork below the recommended resolution as warnings, each in its own section
-of the `health` issue. Every run also rechecks all entries with reported
-findings whose content has changed since their last completed check, outside
-that limit. Changes older than 24 hours are included too, so a missed run
-cannot leave a fix behind. Transient failures keep the previous findings and
-are retried on a later run. Its state lives on the `state/health` branch.
+Catalog Health checks 200 entries a day, new and changed first, and reports
+in the `health` issue: unreachable artwork, the 1% rule and unavailable themes
+as problems, low resolution as a warning. Every changed entry with a finding
+is also rechecked, so accepted fixes clear on the next run. Transient failures
+keep earlier findings. State lives on the `state/health` branch.
