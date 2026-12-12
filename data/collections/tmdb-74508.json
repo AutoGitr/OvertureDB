@@ -2,10 +2,10 @@
   "media_type": "collection",
   "title": "[REC] Collection",
   "tmdb_id": 74508,
-  "poster_url_individual": null,
+  "poster_url_individual": "https://image.tmdb.org/t/p/original/x4nS8ZXzdFuascDxNGZJU9qkxgj.jpg",
   "poster_url_matte": "https://theposterdb.com/api/assets/565378",
   "poster_url_overlay": "https://theposterdb.com/api/assets/9640",
-  "background_url": null,
+  "background_url": "https://image.tmdb.org/t/p/original/txIG3D9UrvF4QRo8AEjhAeRMYSm.jpg",
   "youtube_id_overturedb": null,
   "youtube_id_themerrdb": null
 }

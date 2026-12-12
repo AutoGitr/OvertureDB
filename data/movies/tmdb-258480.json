@@ -3,10 +3,10 @@
   "title": "Carol",
   "year": 2015,
   "tmdb_id": 258480,
-  "tvdb_id": null,
+  "tvdb_id": 1122,
   "imdb_id": "tt2402927",
-  "poster_url": null,
-  "background_url": null,
+  "poster_url": "https://image.tmdb.org/t/p/original/cJeled7EyPdur6TnCA5GYg0UVna.jpg",
+  "background_url": "https://image.tmdb.org/t/p/original/4YR7ZrykyU4fIaq5bpax6NAkJK7.jpg",
   "youtube_id_overturedb": null,
   "youtube_id_themerrdb": "awk0YahlOcA"
 }
