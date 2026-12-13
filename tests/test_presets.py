@@ -358,7 +358,7 @@ def test_a_missing_preset_folder_holds_no_presets(tmp_path: Path) -> None:
     assert catalog.preset_files(tmp_path) == []
 
 
-def test_validate_checks_preset_provider_links(root: Path) -> None:
+def test_validate_checks_preset_provider_links() -> None:
     value = _with(preset(), "collections.0.art", {"background": {"url": TMDB}})
     assert catalog.preset_provider_urls([value]) == {TMDB}
     assert catalog.preset_provider_urls([preset()]) == set()
@@ -410,7 +410,7 @@ def test_a_preset_file_may_be_fenced_or_attached(tmp_path: Path) -> None:
     attached = process_preset(
         form(file=f"[holidays.json]({ATTACHMENT})"),
         tmp_path,
-        lambda url, limit: text.encode() if url == ATTACHMENT else b"",
+        lambda url, _limit: text.encode() if url == ATTACHMENT else b"",
     )
     assert fenced.preset == attached.preset
 
@@ -447,7 +447,7 @@ def test_attached_images_are_reencoded_into_the_preset_folder(tmp_path: Path) ->
     )
     body = form(images=lines)
 
-    def download(url: str, limit: int) -> bytes:
+    def download(url: str, _limit: int) -> bytes:
         assert url == ATTACHMENT
         return output.getvalue()
 
@@ -590,10 +590,13 @@ def test_binary_additions_are_committed_as_they_are(api: MagicMock) -> None:
         "o/r",
         "main",
         "b",
-        "Add preset",
-        "",
-        {"data/presets/a/b.jpg": b"\xff\xd8\xff", "data/presets/a.json": "{}"},
-        [],
+        headline="Add preset",
+        body="",
+        additions={
+            "data/presets/a/b.jpg": b"\xff\xd8\xff",
+            "data/presets/a.json": "{}",
+        },
+        deletions=[],
     )
     additions = api.call_args.args[1]["variables"]["input"]["fileChanges"]["additions"]
     assert [base64.b64decode(item["contents"]) for item in additions] == [

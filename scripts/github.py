@@ -37,7 +37,7 @@ def run(
         raise OSError(f"{executable} is required")
     # Internal executables and argument arrays; input is never evaluated by a shell.
     try:
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
             [resolved, *args],
             cwd=cwd or ROOT,
             input=stdin,
@@ -112,6 +112,7 @@ def commit_files(
     repo: str,
     branch: str,
     expected_head: str,
+    *,
     headline: str,
     body: str,
     additions: Mapping[str, str | bytes],

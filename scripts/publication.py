@@ -5,7 +5,7 @@ lazy import tempfile
 lazy from collections.abc import Callable, Mapping
 lazy from pathlib import Path
 
-lazy from . import github
+lazy from scripts import github
 
 type Commit = tuple[str, str, Mapping[str, str | bytes], list[str]]
 
@@ -45,7 +45,7 @@ def validate_candidate(
             path.write_text(content, encoding="utf-8", newline="\n")
     expected = _snapshot(root, additions)
     output = github.run("bash", "scripts/contribution-check.sh", cwd=root, timeout=300)
-    print(output)  # noqa: T201 -- Preserve the validation report in Actions logs.
+    print(output)  # ruff: ignore[print] -- Preserve the validation report in Actions logs.
     if _snapshot(root, additions) != expected:
         raise RuntimeError(
             "Contribution Guard modified the candidate; publication stopped"
@@ -79,7 +79,13 @@ def publish(
             if live == base:
                 # CAS closes the race between the ref read and the mutation.
                 return github.commit_files(
-                    repo, "main", base, headline, body, additions, deletions
+                    repo,
+                    "main",
+                    base,
+                    headline=headline,
+                    body=body,
+                    additions=additions,
+                    deletions=deletions,
                 )
         github.run("git", "fetch", "--no-tags", "origin", "main", cwd=root)
         base = github.run("git", "rev-parse", "FETCH_HEAD", cwd=root)

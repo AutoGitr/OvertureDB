@@ -21,8 +21,7 @@ lazy from schema.contract import (
     entry_fields,
     validate_entry,
 )
-
-lazy from .catalog import (
+lazy from scripts.catalog import (
     ART_LABELS,
     EntryIndex,
     entry_path,

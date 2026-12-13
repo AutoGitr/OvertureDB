@@ -29,8 +29,8 @@ def state_checkout(
 
 
 @pytest.mark.usefixtures("state_checkout")
-@patch.object(github, "gh", return_value="")
-def test_state_round_trips_on_its_own_branch(gh: MagicMock, origin: Path) -> None:
+@patch.object(github, "gh", MagicMock(return_value=""))
+def test_state_round_trips_on_its_own_branch(origin: Path) -> None:
     assert github.load_state("state/a") == ({}, None)
     github.save_state("state/a", {"revision": "1"}, None, "first")
     github.save_state("state/b", {"other": True}, None, "other workflow")
@@ -55,10 +55,10 @@ def test_commit_files_builds_signed_graphql_mutation_and_rejects_non_entry_paths
         "AutoGitr/OvertureDB",
         "main",
         "base-sha",
-        "Add movie: Alien (1979) (#1)",
-        "Closes #1",
-        {"data/movies/tmdb-1.json": '{"title": "Alien"}\n'},
-        ["data/movies/imdb-tt1.json"],
+        headline="Add movie: Alien (1979) (#1)",
+        body="Closes #1",
+        additions={"data/movies/tmdb-1.json": '{"title": "Alien"}\n'},
+        deletions=["data/movies/imdb-tt1.json"],
     )
     assert oid == "abc123"
     variables = api.call_args.args[1]["variables"]["input"]
@@ -83,7 +83,13 @@ def test_commit_files_builds_signed_graphql_mutation_and_rejects_non_entry_paths
     for bad in ("README.md", "data/movies/../evil.json", "scripts/github.py"):
         with pytest.raises(ValueError, match="only modify catalog entries"):
             github.commit_files(
-                "AutoGitr/OvertureDB", "main", "base", "msg", "", {bad: "{}"}, []
+                "AutoGitr/OvertureDB",
+                "main",
+                "base",
+                headline="msg",
+                body="",
+                additions={bad: "{}"},
+                deletions=[],
             )
     api.return_value = {"errors": [{"message": "stale head"}]}
     with pytest.raises(RuntimeError, match="rejected the signed commit"):
@@ -91,10 +97,10 @@ def test_commit_files_builds_signed_graphql_mutation_and_rejects_non_entry_paths
             "AutoGitr/OvertureDB",
             "main",
             "base",
-            "msg",
-            "",
-            {"data/movies/tmdb-1.json": "{}"},
-            [],
+            headline="msg",
+            body="",
+            additions={"data/movies/tmdb-1.json": "{}"},
+            deletions=[],
         )
 
 
@@ -106,13 +112,13 @@ def test_api_and_pages_parse_gh_output(run: MagicMock) -> None:
     assert github.pages("repos/o/r/issues") == [{"id": 1}, {"id": 2}]
 
 
-@patch.object(github.shutil, "which", return_value="bash")
+@patch.object(github.shutil, "which", MagicMock(return_value="bash"))
 @patch.object(
-    github.subprocess, "run", side_effect=subprocess.TimeoutExpired("bash", 1)
+    github.subprocess,
+    "run",
+    MagicMock(side_effect=subprocess.TimeoutExpired("bash", 1)),
 )
-def test_command_timeout_is_a_publication_failure(
-    run: MagicMock, which: MagicMock
-) -> None:
+def test_command_timeout_is_a_publication_failure() -> None:
     with pytest.raises(RuntimeError, match="exceeded its 1 second timeout"):
         github.run("bash", "scripts/contribution-check.sh", timeout=1)
 

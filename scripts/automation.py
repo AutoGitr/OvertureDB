@@ -21,9 +21,8 @@ lazy from schema.contract import (
     preset_requires,
     theme_length_problem,
 )
-
-lazy from . import github, publication
-lazy from .catalog import (
+lazy from scripts import github, publication
+lazy from scripts.catalog import (
     ROOT,
     TransientError,
     art_fields,
@@ -35,19 +34,19 @@ lazy from .catalog import (
     theme_problem,
     theme_seconds,
 )
-lazy from .contribution import (
+lazy from scripts.contribution import (
     NoChangesError,
     parse_issue_form,
     process_contribution,
 )
-lazy from .import_bulk_export import (
+lazy from scripts.import_bulk_export import (
     CHANGE_KINDS,
     EFFECTS,
     OUTCOME_LABELS,
     OUTCOMES,
     import_bulk_export,
 )
-lazy from .preset_contribution import process_preset
+lazy from scripts.preset_contribution import process_preset
 
 KINDS = frozenset({"movie", "show", "collection", "bulk", "preset"})
 #: The kind label each contribution form's title starts with. GitHub leaves a
@@ -71,6 +70,10 @@ ATTACHMENT_HOSTS = {
     "user-images.githubusercontent.com",
     "github-production-user-asset-6210df.s3.amazonaws.com",
 }
+#: The most errors a comment lists one by one.
+_MAX_LISTED_ERRORS = 50
+#: The largest preview, which leaves room in a comment for what surrounds it.
+_MAX_PREVIEW_BYTES = 55_000
 MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
 
 
@@ -171,7 +174,7 @@ def download_attachment(url: str, limit: int) -> bytes:
         raise ValueError("Attach the file to the issue so GitHub hosts it.")
     public_https_destination(url, allowed_hosts={"github.com"})
     # HTTPS and host validated above; redirects undergo the same validation.
-    request = Request(url, headers={"User-Agent": "OvertureDB"})  # noqa: S310
+    request = Request(url, headers={"User-Agent": "OvertureDB"})  # ruff: ignore[suspicious-url-open-usage]
     opener = build_opener(AttachmentRedirectHandler())
     deadline = time.monotonic() + 60
     data = bytearray()
@@ -350,14 +353,14 @@ def format_bulk_errors(errors: list[str]) -> str:
         f"Bulk validation failed with {count} error{s}:",
         "",
     ]
-    for err in errors[:50]:
+    for err in errors[:_MAX_LISTED_ERRORS]:
         if ": " in err:
             name, _, message = err.partition(": ")
             lines.append(f"- `{name}`: {_format_conflict_message(message)}")
         else:
             lines.append(f"- {err}")
-    if count > 50:
-        lines.append(f"\n- ... and {count - 50} more errors")
+    if count > _MAX_LISTED_ERRORS:
+        lines.append(f"\n- ... and {count - _MAX_LISTED_ERRORS} more errors")
     lines.append(
         "\nPlease fix or remove these entries from your export archive "
         "and update the issue attachment."
@@ -604,7 +607,7 @@ def evaluate_issue(repo: str, issue: dict[str, Any], root: Path) -> Plan:
         plan = _evaluate_preset(issue, root)
     else:
         plan = _evaluate_single(issue, root)
-    if len(plan.preview_body.encode("utf-8")) > 55_000:
+    if len(plan.preview_body.encode("utf-8")) > _MAX_PREVIEW_BYTES:
         raise ValueError(
             "The complete preview is too large for one comment. "
             "Split the contribution into smaller issues or archives."
@@ -682,8 +685,7 @@ def post_preview(
     parts = [f"{MARKER}\n<!-- fingerprint: {plan.fingerprint} -->"]
     if notice:
         parts.append(notice)
-    parts.append(plan.preview_body)
-    parts.append(_commands_footer())
+    parts += [plan.preview_body, _commands_footer()]
     upsert_comment(repo, issue["number"], "\n\n".join(parts))
 
 

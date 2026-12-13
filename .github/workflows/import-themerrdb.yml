@@ -46,13 +46,13 @@ jobs:
             movie_collections/themoviedb
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install secret scanner for candidate validation
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
           # renovate: datasource=github-releases depName=aquasecurity/trivy
-          version: v0.76.2
+          version: v0.77.0
 
       - name: Generate bot token
         id: bot-token
@@ -80,7 +80,7 @@ jobs:
     if: ${{ !cancelled() }}
     permissions:
       contents: read
-    uses: ./.github/workflows/catalog-health.yml
+    uses: $/.github/workflows/catalog-health.yml
     secrets:
       OVERTUREDB_CLIENT_ID: ${{ secrets.OVERTUREDB_CLIENT_ID }}
       OVERTUREDB_APP_PRIVATE_KEY: ${{ secrets.OVERTUREDB_APP_PRIVATE_KEY }}
@@ -92,4 +92,4 @@ jobs:
       contents: read
       id-token: write
       pages: write
-    uses: ./.github/workflows/publish-catalog.yml
+    uses: $/.github/workflows/publish-catalog.yml

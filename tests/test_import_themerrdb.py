@@ -484,9 +484,10 @@ def test_cli_reports_missing_input_as_failure(
         assert importer.main() == 1
 
 
-@patch.object(importer.publication, "publish", side_effect=RuntimeError("head moved"))
+@patch.object(
+    importer.publication, "publish", MagicMock(side_effect=RuntimeError("head moved"))
+)
 def test_failed_commit_preserves_local_catalog_for_retry(
-    commit: MagicMock,
     checkout: Checkout,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

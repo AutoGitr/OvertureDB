@@ -29,8 +29,8 @@ def test_pagination_preserves_every_page(gh: MagicMock) -> None:
 
 
 @patch.object(sync_labels, "api")
-@patch.object(sync_labels, "pages", return_value=[])
-def test_preview_never_writes(pages: MagicMock, api: MagicMock) -> None:
+@patch.object(sync_labels, "pages", MagicMock(return_value=[]))
+def test_preview_never_writes(api: MagicMock) -> None:
     assert sync_labels.sync("owner/repo", [LABEL], apply=False)
     api.assert_not_called()
 
@@ -39,14 +39,14 @@ def test_preview_never_writes(pages: MagicMock, api: MagicMock) -> None:
 @patch.object(
     sync_labels,
     "pages",
-    return_value=[
-        {"name": "ci", "color": "ededed", "description": "Automation"},
-        {"name": "unmanaged"},
-    ],
+    MagicMock(
+        return_value=[
+            {"name": "ci", "color": "ededed", "description": "Automation"},
+            {"name": "unmanaged"},
+        ]
+    ),
 )
-def test_unknown_labels_are_previewed_and_deleted_on_apply(
-    pages: MagicMock, api: MagicMock
-) -> None:
+def test_unknown_labels_are_previewed_and_deleted_on_apply(api: MagicMock) -> None:
     assert sync_labels.sync("owner/repo", [LABEL], apply=False)
     api.assert_not_called()
     assert sync_labels.sync("owner/repo", [LABEL], apply=True)

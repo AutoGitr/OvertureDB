@@ -198,7 +198,16 @@ def publisher(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         plan = prepare(root)
         if plan is None or not authorize():
             return None
-        return automation.github.commit_files(repo, "main", "base-sha", *plan)
+        headline, body, additions, deletions = plan
+        return automation.github.commit_files(
+            repo,
+            "main",
+            "base-sha",
+            headline=headline,
+            body=body,
+            additions=additions,
+            deletions=deletions,
+        )
 
     monkeypatch.setattr(automation.publication, "publish", publish)
 
@@ -422,15 +431,13 @@ def test_submitted_artwork_below_the_recommended_resolution_is_a_warning(
     ]
 
 
-@patch.object(automation, "check_art_url", return_value=None)
-def test_unmeasured_artwork_is_not_rejected(probe: MagicMock) -> None:
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
+def test_unmeasured_artwork_is_not_rejected() -> None:
     automation.check_submission(movie(), None)
 
 
-@patch.object(automation, "check_art_url", return_value=None)
-def test_a_submitted_theme_must_play_on_youtube(
-    probe: MagicMock, theme_problem: MagicMock
-) -> None:
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
+def test_a_submitted_theme_must_play_on_youtube(theme_problem: MagicMock) -> None:
     old = movie(youtube_id_overturedb="AB96CvvLZKc")
     automation.check_submission(old, old)
     theme_problem.assert_not_called()
@@ -443,9 +450,9 @@ def test_a_submitted_theme_must_play_on_youtube(
         automation.check_submission(new, None)
 
 
-@patch.object(automation, "check_art_url", return_value=None)
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
 def test_a_submitted_theme_lasts_20_seconds_to_10_minutes(
-    probe: MagicMock, theme_seconds: MagicMock
+    theme_seconds: MagicMock,
 ) -> None:
     new = movie(youtube_id_overturedb="4xdyx5NVUhI")
     for seconds in (20, 600):
@@ -460,9 +467,9 @@ def test_a_submitted_theme_lasts_20_seconds_to_10_minutes(
         automation.check_submission(new, None)
 
 
-@patch.object(automation, "check_art_url", return_value=None)
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
 def test_evaluate_single_and_non_overlapping_changes_preserve_fingerprint(
-    probe: MagicMock, root: Path
+    root: Path,
 ) -> None:
     path = root / "data/movies/imdb-tt1.json"
     path.write_text(json.dumps(movie(tmdb_id=None, imdb_id="tt1")))
@@ -651,13 +658,11 @@ def test_only_the_admin_permission_is_admin(api: MagicMock) -> None:
     api.assert_called_with("repos/AutoGitr/OvertureDB/collaborators/someone/permission")
 
 
-@patch.object(automation, "check_art_url", return_value=None)
-@patch.object(automation.github, "pages", return_value=[])
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
+@patch.object(automation.github, "pages", MagicMock(return_value=[]))
 @patch.object(automation.github, "api")
 def test_preview_issue_handles_ready_satisfied_and_error_states(
     api: MagicMock,
-    pages: MagicMock,
-    probe: MagicMock,
     root: Path,
 ) -> None:
     valid_issue = issue(
@@ -690,19 +695,16 @@ def test_preview_issue_handles_ready_satisfied_and_error_states(
 
 
 @pytest.mark.usefixtures("publisher")
-@patch.object(automation, "approval_is_current", return_value=True)
-@patch.object(automation, "check_art_url", return_value=None)
+@patch.object(automation, "approval_is_current", MagicMock(return_value=True))
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
 @patch.object(automation.github, "commit_files", return_value="deadbeef")
-@patch.object(automation.github, "git", return_value="base-sha")
+@patch.object(automation.github, "git", MagicMock(return_value="base-sha"))
 @patch.object(automation.github, "pages")
 @patch.object(automation.github, "api")
 def test_approve_and_reject_issue(
     api: MagicMock,
     pages: MagicMock,
-    git: MagicMock,
     commit_files: MagicMock,
-    probe: MagicMock,
-    current: MagicMock,
     root: Path,
 ) -> None:
     valid_issue = issue(
@@ -919,13 +921,12 @@ def test_live_approval_must_be_unchanged_and_authorized(
 @patch.object(automation, "find_preview_comment")
 @patch.object(automation, "approval_is_current", return_value=True)
 @patch.object(automation, "upsert_comment")
-@patch.object(automation.github, "git", return_value="head")
+@patch.object(automation.github, "git", MagicMock(return_value="head"))
 @patch.object(automation.github, "commit_files", side_effect=RuntimeError("head moved"))
 @patch.object(automation.github, "api")
 def test_failed_commit_keeps_issue_open_and_explains_recovery(
     api: MagicMock,
     commit: MagicMock,
-    git: MagicMock,
     upsert: MagicMock,
     current: MagicMock,
     preview: MagicMock,
@@ -964,8 +965,11 @@ def test_oversized_preview_is_rejected_before_posting(
         automation.evaluate_issue("AutoGitr/OvertureDB", issue(), root)
 
 
-@patch("scripts.import_bulk_export.ZipFile.read", side_effect=RuntimeError("encrypted"))
-def test_encrypted_archive_has_actionable_error(read: MagicMock, archive: Path) -> None:
+@patch(
+    "scripts.import_bulk_export.ZipFile.read",
+    MagicMock(side_effect=RuntimeError("encrypted")),
+)
+def test_encrypted_archive_has_actionable_error(archive: Path) -> None:
     write_archive(archive, movie())
     with pytest.raises(ValueError, match="unencrypted ZIP"):
         load_incoming_entries(archive_path=archive)

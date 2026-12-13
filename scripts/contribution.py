@@ -16,15 +16,14 @@ lazy from schema.contract import (
     entry_fields,
     validate_entry,
 )
-
-lazy from .catalog import (
+lazy from scripts.catalog import (
     ART_LABELS,
     EntryIndex,
     entry_json,
     entry_path,
     new_entry,
 )
-lazy from .import_themerrdb import extract_youtube_id
+lazy from scripts.import_themerrdb import extract_youtube_id
 
 ROOT = Path(__file__).resolve().parents[1]
 #: What GitHub writes under a heading whose issue form field was left empty.
@@ -240,7 +239,7 @@ def _parse_year(body: str, media_type: str) -> int | None:
     year_line = _first_non_empty_line(extract_field(body, "Year"))
     if not year_line:
         return None
-    if not re.fullmatch(r"\d{4}", year_line) or int(year_line) < 1000:
+    if not re.fullmatch(r"[1-9]\d{3}", year_line):
         raise ValueError("Year must be a four-digit release year.")
     if media_type == "collection":
         raise ValueError("Collections have no release year.")

@@ -349,8 +349,8 @@ def test_cli_requires_source_to_match_its_revision(
 
 
 @patch.object(catalog, "build")
-@patch.object(catalog, "git", side_effect=["", "a" * 40, "0"])
-def test_cli_uses_commit_metadata(git_output: MagicMock, build: MagicMock) -> None:
+@patch.object(catalog, "git", MagicMock(side_effect=["", "a" * 40, "0"]))
+def test_cli_uses_commit_metadata(build: MagicMock) -> None:
     with patch("sys.argv", ["catalog.py", "build"]):
         assert catalog.main() == 0
     build.assert_called_once_with(
@@ -509,10 +509,10 @@ def test_image_probe_reads_only_the_header_and_checks_content(
                 catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg")
 
 
-@patch.object(catalog, "check_art_destination")
+@patch.object(catalog, "check_art_destination", MagicMock())
 @patch.object(catalog, "build_opener")
 def test_image_probe_stops_at_the_byte_limit_without_a_size(
-    opener: MagicMock, destination: MagicMock
+    opener: MagicMock,
 ) -> None:
     response = MagicMock()
     response.headers = Message()
@@ -569,18 +569,17 @@ def test_art_urls_are_deduplicated() -> None:
 
 
 def test_parse_retry_after() -> None:
-    assert catalog.parse_retry_after("10") == 10.0
-    assert catalog.parse_retry_after(None, default=3.0) == 3.0
-    assert catalog.parse_retry_after("invalid", default=2.5) == 2.5
+    assert catalog.parse_retry_after("10") == pytest.approx(10.0)
+    assert catalog.parse_retry_after(None, default=3.0) == pytest.approx(3.0)
+    assert catalog.parse_retry_after("invalid", default=2.5) == pytest.approx(2.5)
 
 
-@patch.object(catalog.time, "sleep")
-@patch.object(catalog, "check_art_destination")
+@patch.object(catalog, "time")
+@patch.object(catalog, "check_art_destination", MagicMock())
 @patch.object(catalog, "build_opener")
 def test_image_probe_retries_on_http_429(
     opener: MagicMock,
-    destination: MagicMock,
-    mock_sleep: MagicMock,
+    mock_time: MagicMock,
     request: pytest.FixtureRequest,
 ) -> None:
     rate_error = catalog.HTTPError(
@@ -602,16 +601,15 @@ def test_image_probe_retries_on_http_429(
     opener.return_value.open.side_effect = [rate_error, cm]
 
     catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg")
-    mock_sleep.assert_called_once_with(5.0)
+    mock_time.sleep.assert_called_once_with(5.0)
 
 
-@patch.object(catalog.time, "sleep")
-@patch.object(catalog, "check_art_destination")
+@patch.object(catalog, "time")
+@patch.object(catalog, "check_art_destination", MagicMock())
 @patch.object(catalog, "build_opener")
 def test_image_probe_exhausts_retries_on_http_429(
     opener: MagicMock,
-    destination: MagicMock,
-    mock_sleep: MagicMock,
+    mock_time: MagicMock,
     request: pytest.FixtureRequest,
 ) -> None:
     rate_error = catalog.HTTPError(
@@ -627,7 +625,7 @@ def test_image_probe_exhausts_retries_on_http_429(
         catalog.check_art_url(
             "https://image.tmdb.org/t/p/original/a.jpg", max_retries=3
         )
-    assert mock_sleep.call_count == 2
+    assert mock_time.sleep.call_count == 2
 
 
 def test_an_added_tmdb_id_moves_an_entry_to_its_tmdb_file(tmp_path: Path) -> None:
@@ -681,6 +679,6 @@ def test_missing_data_cannot_publish_an_empty_catalog(tmp_path: Path) -> None:
 
 
 def test_aspect_tolerance_is_the_contracts_and_bounds_at_one_percent() -> None:
-    assert catalog.ASPECT_TOLERANCE is ASPECT_TOLERANCE == 0.01
+    assert catalog.ASPECT_TOLERANCE is ASPECT_TOLERANCE == pytest.approx(0.01)
     assert catalog.aspect_problem("poster", 990, 1500) is None
     assert catalog.aspect_problem("poster", 989, 1500) is not None

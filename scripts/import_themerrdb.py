@@ -24,14 +24,8 @@ lazy from schema.contract import (
     YOUTUBE_ID_PATTERN,
     validate_entry,
 )
-
-lazy from . import publication
-lazy from .catalog import (
-    EntryIndex,
-    entry_path,
-    new_entry,
-    planned_file_changes,
-)
+lazy from scripts import publication
+lazy from scripts.catalog import EntryIndex, entry_path, new_entry, planned_file_changes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,9 +56,9 @@ def extract_youtube_id(value: object) -> str | None:
             if video_ids and YOUTUBE_ID_PATTERN.fullmatch(video_ids[0]):
                 return video_ids[0]
         elif path.startswith(("/embed/", "/v/", "/shorts/")):
-            parts = path.split("/")
-            if len(parts) > 2 and YOUTUBE_ID_PATTERN.fullmatch(parts[2]):
-                return parts[2]
+            video_id = path.split("/")[2]
+            if YOUTUBE_ID_PATTERN.fullmatch(video_id):
+                return video_id
     elif host in {"youtu.be", "www.youtu.be"}:
         candidate = path.strip("/")
         if YOUTUBE_ID_PATTERN.fullmatch(candidate):
@@ -141,10 +135,10 @@ def _create_new_entry(
     item_data: dict[str, Any],
     media_type: str,
     tmdb_id: int,
+    *,
     youtube_id: str,
     index: EntryIndex,
     data_dir: Path,
-    *,
     imdb_id: str | None = None,
 ) -> str:
     """Plan a new entry with the imported theme and identifiers populated."""
@@ -214,8 +208,8 @@ def process_themerr_item(
     )
     if existing_path:
         existing = index.entries[existing_path]
-        if existing["tmdb_id"] not in (None, tmdb_id) or (
-            clean_imdb_id and existing.get("imdb_id") not in (None, clean_imdb_id)
+        if existing["tmdb_id"] not in {None, tmdb_id} or (
+            clean_imdb_id and existing.get("imdb_id") not in {None, clean_imdb_id}
         ):
             raise ValueError(f"Conflicting identifiers for {existing_path}")
         if not youtube_id:
@@ -229,9 +223,9 @@ def process_themerr_item(
         item_data,
         media_type,
         tmdb_id,
-        youtube_id,
-        index,
-        data_dir,
+        youtube_id=youtube_id,
+        index=index,
+        data_dir=data_dir,
         imdb_id=clean_imdb_id,
     )
 

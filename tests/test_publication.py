@@ -66,9 +66,10 @@ def test_publication_checks_exact_candidate_before_commit(
             (candidate / "data/movies/tmdb-2.json").write_text("mutated")
         return "all checks passed"
 
-    def commit(*args: Any) -> str:
+    def commit(*args: Any, **contents: Any) -> str:
         assert len(checks) == 1
-        assert args == ("o/r", "main", base, *plan(checkout))
+        assert args == ("o/r", "main", base)
+        assert tuple(contents.values()) == plan(checkout)
         if failure == "api":
             raise RuntimeError("uncertain write")
         return "published"

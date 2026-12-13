@@ -23,9 +23,12 @@ lazy from schema.contract import (
     preset_text,
     validate_preset,
 )
-
-lazy from .catalog import MAX_PRESET_IMAGE_BYTES, aspect_problem, resolution_warning
-lazy from .contribution import NoChangesError, extract_field, reason_text, unwrap
+lazy from scripts.catalog import (
+    MAX_PRESET_IMAGE_BYTES,
+    aspect_problem,
+    resolution_warning,
+)
+lazy from scripts.contribution import NoChangesError, extract_field, reason_text, unwrap
 
 #: The largest preset file an issue attaches.
 MAX_PRESET_FILE_BYTES = 256 * 1024
@@ -34,6 +37,8 @@ MAX_PRESET_FILE_BYTES = 256 * 1024
 MAX_IMAGE_PIXELS = 40_000_000
 #: The categories a preset may be filed under, as the issue form lists them.
 CATEGORIES: tuple[str, ...] = tuple(PRESET_SCHEMA["$defs"]["PresetCategory"]["enum"])
+#: The longest preset ID, which names its file.
+_MAX_ID_LENGTH = 60
 _IMAGE_LINE = re.compile(
     r"(?P<title>.+?)\s+(?P<slot>poster|background)\s*:\s*(?P<link>.+)", re.IGNORECASE
 )
@@ -114,7 +119,7 @@ def _identifier(body: str, root: Path) -> tuple[str, bool]:
     identifier = (
         given.casefold() if given else slug(unwrap(_field(body, "title")) or "")
     )
-    if not PRESET_ID_PATTERN.fullmatch(identifier) or len(identifier) > 60:
+    if not PRESET_ID_PATTERN.fullmatch(identifier) or len(identifier) > _MAX_ID_LENGTH:
         raise ValueError("Give the preset a title of letters and numbers.")
     exists = (root / preset_repo_path(identifier)).is_file()
     if given and not exists:

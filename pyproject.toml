@@ -3,7 +3,7 @@ name = "overturedb"
 version = "1.0.0"
 description = "Artwork, collection & theme catalog for Overture"
 readme = ".github/README.md"
-requires-python = "==3.15.2"
+requires-python = "==3.15.*" # .python-version names the patch release
 dependencies = [
     "jsonschema==4.26.0",
     "pillow==13.0.0",
@@ -15,15 +15,15 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pyyaml==6.0.4",
-    "ruff==0.17.6",
-    "zizmor==1.16.3",
+    "ruff==0.17.7",
+    "zizmor==1.33.1",
 ]
 
 [tool.uv]
-required-version = "0.13.13"
+required-version = "0.13.15"
 
 [tool.pytest]
-minversion = "9.1"
+minversion = "9.2"
 testpaths = ["tests"]
 addopts = ["-q", "-ra", "--tb=short"]
 # A subtest follows the run's verbosity, which -q lowers below the level that
@@ -72,10 +72,11 @@ explicit-preview-rules = true
 # The rule families Overture enforces, so both repositories hold one standard.
 select = [
     "A",      # flake8-builtins: prevent shadowing Python built-ins
+    "ANN",    # flake8-annotations: every function says what it takes and returns
     "ARG",    # flake8-unused-arguments: parameters a function never reads
     "ASYNC",  # flake8-async: async/await hazard detection
     "B",      # flake8-bugbear: common bugs, anti-patterns, and design flaws
-    "BLE",    # flake8-blind-except: every `except Exception` names why it is a boundary
+    "BLE",    # flake8-blind-except: an `except Exception` logs the traceback or raises again
     "C4",     # flake8-comprehensions: optimal comprehension syntax
     "C90",    # mccabe: cyclomatic complexity check
     "D",      # pydocstyle: a docstring's one-line summary and layout, by the Google convention
@@ -122,22 +123,88 @@ select = [
     "YTT",    # flake8-2020
     "FBT",    # flake8-boolean-trap: a flag is passed by name, never as a bare True/False
     # Preview rules, each chosen by name:
-    "ASYNC119", # a yield inside a context manager of an async generator skips its cleanup
-    "PLE1141",  # unpacking a dict in iteration without .items()
-    "PLR0916",  # too many Boolean expressions in one condition: name its parts
-    "PLR1702",  # too many nested blocks
-    "PLR6301",  # a method that never uses self belongs on the module
-    "PLW1514",  # text I/O without an explicit encoding reads the locale's
+    "bad-dunder-method-name",
+    "class-as-data-structure", # a class that only holds data, better a dataclass
+    "consecutive-global-or-nonlocal-statements",
+    "context-manager-iterator",
+    "delattr-with-constant",
+    "delete-full-slice",
+    "deprecated-abc-decorator",
+    "dict-iter-missing-items",
+    "extraneous-docstring-parameter",
+    "extraneous-docstring-returns-section",
+    "extraneous-docstring-yields-section",
+    "f-string-percent-format",
+    "fallible-context-manager", # a context manager that skips its cleanup on an exception
+    "falsy-dict-get-fallback",
+    "float-equality-comparison",
+    "for-loop-set-mutations",
+    "hardcoded-math-constant",
+    "hardcoded-string-charset",
+    "implicit-class-var-in-dataclass", # a dataclass attribute without an annotation, shared by every instance
+    "import-private-name", # a private name imported from another package
+    "incorrect-decorator-order",
+    "incorrect-docstring-section-order",
+    "incorrectly-parenthesized-tuple-in-subscript",
+    "indented-form-feed",
+    "logging-eager-conversion",
+    "loop-iterator-mutation",
+    "manual-path-read",
+    "manual-path-write",
+    "meta-class-abc-meta",
+    "method-receiver-default",
+    "method-without-parameters",
+    "modified-iterating-set",
+    "needless-else",
+    "non-augmented-assignment",
+    "non-decorator-classmethod",
+    "non-decorator-staticmethod",
+    "non-empty-init-module", # code in an __init__ module, which every import of the package runs
+    "noqa-comments", # noqa comments: ruff: ignore takes rule names
+    "property-docstring-starts-with-verb", # a property's docstring names the value, not the act of returning it
+    "property-without-return",
+    "pytest-raises-exception-group", # pytest.raises given an exception group: pytest.RaisesGroup checks its members
+    "pytest-warns-without-warning",
+    "quoted-type-alias",
+    "redefined-slots-in-subclass",
+    "redundant-bool-literal",
+    "renamed-rule",
+    "repeated-append",
+    "return-in-generator",
+    "rule-codes-in-selectors", # a rule code in this file: its name says what it is
+    "rule-codes-in-suppression-comments", # a rule code in a suppression comment: its name says what it is
+    "shared-clock-mock", # a patch of time or asyncio itself, which other threads and tasks use too
+    "slice-copy",
+    "subclass-builtin",
+    "suspicious-ftplib-import",
+    "suspicious-pickle-import", # pickle and its relatives, which run code on load
+    "suspicious-telnetlib-import",
+    "swap-with-temporary-variable",
+    "tarfile-ignore-zeros-true",
+    "too-many-boolean-expressions", # too many Boolean expressions in one condition: name its parts
+    "too-many-nested-blocks",
+    "unnecessary-assign-before-yield",
+    "unnecessary-dunder-call",
+    "unnecessary-enumerate",
+    "unnecessary-if",
+    "unnecessary-regular-expression",
+    "unnecessary-regular-expression-compile",
+    "unraw-re-pattern",
+    "unspecified-encoding", # text I/O without an explicit encoding reads the locale's
+    "unused-self", # a method that never uses self belongs on the module
+    "used-dummy-variable",
+    "useless-finally",
+    "while-one",
+    "yield-in-context-manager-in-async-generator", # a yield inside a context manager of an async generator skips its cleanup
 ]
 ignore = [
-    "D105",    # undocumented-magic-method: Python defines what each magic method does
-    "D107",    # undocumented-public-init: the Google style documents construction on the class
-    "PLR0911", # too-many-return-statements: validation guards return early
-    "PLR0913", # too-many-arguments: covered by McCabe complexity
-    "PLR0917", # too-many-positional-arguments: duplicate of PLR0913
-    "PLR2004", # magic-value-comparison: HTTP statuses and limits read better inline
-    "TRY003",  # raise-vanilla-args: an exception's message is written where it is raised, saying what happened there
-    "TRY004",  # type-check-without-type-error: Pydantic validators must raise ValueError, which it reads as a validation error
+    "any-type", # JSON, keyword arguments passed on and SQLAlchemy's columns have no narrower type
+    "undocumented-magic-method", # Python defines what each magic method does
+    "undocumented-public-init", # the Google style documents construction on the class
+    "too-many-return-statements", # validation guards return early
+    "too-many-parameters", # covered by McCabe complexity
+    "raise-exception-with-message", # an exception's message is written where it is raised, saying what happened there
+    "type-check-without-type-error", # data of the wrong shape is a ValueError, which Pydantic reads as a validation error
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -145,16 +212,17 @@ convention = "google"
 
 # These entry points intentionally report results and errors to the terminal.
 [tool.ruff.lint.per-file-ignores]
-"scripts/catalog.py" = ["T201"]
-"scripts/catalog_health.py" = ["T201"]
-"scripts/import_themerrdb.py" = ["T201"]
-"scripts/sync_labels.py" = ["T201"]
-# Tests validate with assertions; fakes take the arguments of what they replace,
-# and test classes group tests that need no instance. A test's name says what
-# holds, and its fakes and fixtures are named for what they stand in for.
-"tests/**" = ["S101", "ARG", "FBT", "PLR6301", "D1"]
+"scripts/catalog.py" = ["print"]
+"scripts/catalog_health.py" = ["print"]
+"scripts/import_themerrdb.py" = ["print"]
+"scripts/sync_labels.py" = ["print"]
+# Tests validate with assertions. A test's name says what holds, and its fakes
+# and fixtures are named for what they stand in for.
+"tests/**" = ["assert", "FBT", "D1", "magic-value-comparison", "too-many-positional-parameters"]
 
 [tool.ruff.lint.flake8-tidy-imports]
+# A module has one name wherever it is imported, so a search for it finds every use.
+ban-relative-imports = "all"
 # Every module-level import is deferred to first use (PEP 810), which also makes
 # TYPE_CHECKING blocks unnecessary: an import used only in annotations never loads.
 require-lazy = "all"

@@ -5,7 +5,7 @@ lazy import os
 lazy from pathlib import Path
 lazy from typing import Any
 
-lazy from .github import git
+lazy from scripts.github import git
 
 MAINTAINERS = {"OWNER", "MEMBER"}
 

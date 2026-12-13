@@ -596,7 +596,10 @@ def test_id_only_backfills_do_not_populate_review_markdown(
     assert saved["imdb_id"] == "tt0000100"
 
 
-def test_created_kinds_tracks_new_entry_media(tmp_path: Path, data_dir: Path) -> None:
+@pytest.mark.usefixtures("data_dir")
+def test_created_kinds_tracks_new_entry_media(
+    tmp_path: Path,
+) -> None:
     input_dir = tmp_path / "new_input"
     input_dir.mkdir()
     new_movie = {

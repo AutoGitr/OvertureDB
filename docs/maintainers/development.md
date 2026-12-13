@@ -6,8 +6,9 @@ description: Running the checks, the code layout and the schema shared with Over
 
 # Development
 
-Use the pinned Python and uv versions; update `requires-python`,
-`.python-version` and `uv.lock` together. CI runs the same gate:
+Use the Python in `.python-version` and the uv that `pyproject.toml` requires;
+a new minor version of Python also changes `requires-python` and `uv.lock`. CI
+runs the same gate:
 
 ```sh
 uv sync --locked

@@ -15,6 +15,7 @@ lazy import time
 lazy from dataclasses import dataclass, field
 lazy from datetime import UTC, datetime
 lazy from email.utils import parsedate_to_datetime
+lazy from http import HTTPStatus
 lazy from http.client import HTTPMessage
 lazy from pathlib import Path
 lazy from typing import IO, Any, override
@@ -48,16 +49,15 @@ lazy from schema.contract import (
     validate_header,
     validate_preset,
 )
-
-lazy from .catalog_stats import dashboard, statistics_json, summarize
-lazy from .github import git
+lazy from scripts.catalog_stats import dashboard, statistics_json, summarize
+lazy from scripts.github import git
 
 ROOT = Path(__file__).resolve().parents[1]
 
-MIN_RESOLUTIONS = frozendict({"poster": (1000, 1500), "background": (1280, 720)})  # pyright: ignore[reportCallIssue] -- stale frozendict stub
+MIN_RESOLUTIONS = frozendict({"poster": (1000, 1500), "background": (1280, 720)})
 #: How a contribution review names each artwork field.
 ART_LABELS: frozendict[str, str] = frozendict(
-    {  # pyright: ignore[reportCallIssue] -- stale frozendict stub
+    {
         "poster_url": "Poster",
         "poster_url_individual": "Individual poster",
         "poster_url_matte": "Matte poster",
@@ -71,13 +71,19 @@ MAX_PRESET_IMAGE_BYTES = 5 * 1024 * 1024
 #: An image file in a preset's folder, as the ``overturedb`` art source links it.
 PRESET_IMAGE_FILE = re.compile(rf"{PRESET_ID_PATTERN.pattern}\.(?:jpg|png)")
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+#: The bytes of a PNG up to the end of its width and height.
+_PNG_HEADER_LENGTH = 24
+#: The byte every JPEG marker starts with.
+_JPEG_MARKER = 0xFF
+#: JPEG markers without a length: TEM, the restarts and start of image.
+_JPEG_STANDALONE = {0x01, *range(0xD0, 0xD9)}
 #: JPEG start-of-frame markers, which carry the dimensions.
 _JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE}
 
 
 #: The repository path of a canonically named entry file.
 _FILE_ID_VALUES = frozendict(
-    {  # pyright: ignore[reportCallIssue] -- stale frozendict stub
+    {
         "tmdb_id": "[0-9]+",
         "tvdb_id": "[0-9]+",
         "imdb_id": IMDB_ID_PATTERN.pattern.strip("^$"),
@@ -333,20 +339,20 @@ def preset_provider_urls(presets: list[dict[str, Any]]) -> set[str]:
 def image_size(data: bytes) -> tuple[int, int] | None:
     """Return the (width, height) a PNG or JPEG header declares, if it is complete."""
     if data.startswith(_PNG_SIGNATURE):
-        if len(data) >= 24 and data[12:16] == b"IHDR":
-            width, height = struct.unpack(">II", data[16:24])
+        if len(data) >= _PNG_HEADER_LENGTH and data[12:16] == b"IHDR":
+            width, height = struct.unpack(">II", data[16:_PNG_HEADER_LENGTH])
             return (width, height) if width and height else None
         return None
     if not data.startswith(b"\xff\xd8"):
         return None
     offset = 2
     while offset + 9 <= len(data):
-        if data[offset] != 0xFF:
+        if data[offset] != _JPEG_MARKER:
             return None
         marker = data[offset + 1]
-        if marker == 0xFF:
+        if marker == _JPEG_MARKER:
             offset += 1
-        elif marker == 0x01 or 0xD0 <= marker <= 0xD8:
+        elif marker in _JPEG_STANDALONE:
             offset += 2
         elif marker in {0xD9, 0xDA}:
             return None
@@ -355,7 +361,7 @@ def image_size(data: bytes) -> tuple[int, int] | None:
             return (width, height) if width and height else None
         else:
             length = int.from_bytes(data[offset + 2 : offset + 4])
-            if length < 2:
+            if length <= 1:
                 return None
             offset += 2 + length
     return None
@@ -391,9 +397,9 @@ _WATCH_PAGE_LIMIT = 8 * 1024 * 1024
 def _youtube(url: str) -> bytes:
     """Read a fixed YouTube URL, telling a lasting refusal from a passing one."""
     # Callers pass fixed HTTPS YouTube URLs; only the validated video ID varies.
-    request = Request(url, headers={"User-Agent": "OvertureDB"})  # noqa: S310 -- fixed HTTPS host
+    request = Request(url, headers={"User-Agent": "OvertureDB"})  # ruff: ignore[suspicious-url-open-usage] -- fixed HTTPS host
     try:
-        with urlopen(request, timeout=20) as response:  # noqa: S310 -- fixed HTTPS host
+        with urlopen(request, timeout=20) as response:  # ruff: ignore[suspicious-url-open-usage] -- fixed HTTPS host
             return response.read(_WATCH_PAGE_LIMIT)
     except HTTPError as exc:
         exc.close()
@@ -416,7 +422,11 @@ def theme_problem(youtube_id: str) -> str | None:
             + urlencode({"format": "json", "url": _watch_url(youtube_id)})
         )
     except HTTPError as exc:
-        return "removed" if exc.code == 404 else "private or not embeddable"
+        return (
+            "removed"
+            if exc.code == HTTPStatus.NOT_FOUND
+            else "private or not embeddable"
+        )
     return None
 
 
@@ -452,7 +462,7 @@ def public_https_destination(
     credentials = parsed.username is not None or parsed.password is not None
     if (
         not https
-        or port not in (None, 443)
+        or port not in {None, 443}
         or not host_allowed
         or credentials
         or has_unsafe_url_characters(url)
@@ -515,7 +525,7 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
     """
     check_art_destination(url)
     # HTTPS and host validated above; ArtRedirectHandler validates each redirect.
-    request = Request(  # noqa: S310
+    request = Request(  # ruff: ignore[suspicious-url-open-usage]
         url,
         headers={"Range": f"bytes=0-{MAX_PROBE_BYTES - 1}", "User-Agent": "OvertureDB"},
     )
@@ -533,7 +543,7 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
             break
         except HTTPError as exc:
             exc.close()
-            if exc.code == 429 and attempt < max_retries - 1:
+            if exc.code == HTTPStatus.TOO_MANY_REQUESTS and attempt < max_retries - 1:
                 delay = parse_retry_after(
                     exc.headers.get("Retry-After"), default=2.0**attempt
                 )

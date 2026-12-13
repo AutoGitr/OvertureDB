@@ -10,14 +10,14 @@ lazy import hashlib
 lazy import os
 lazy import sys
 lazy from datetime import UTC, datetime
+lazy from http import HTTPStatus
 lazy from pathlib import Path
 lazy from typing import Any, NamedTuple, TypedDict, cast
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import urlencode
 
 lazy from schema.contract import art_source, preset_art_urls
-
-lazy from .catalog import (
+lazy from scripts.catalog import (
     ROOT,
     TransientError,
     art_fields,
@@ -28,7 +28,7 @@ lazy from .catalog import (
     resolution_warning,
     theme_problem,
 )
-lazy from .github import BOT_LOGIN, api, load_state, pages, save_state
+lazy from scripts.github import BOT_LOGIN, api, load_state, pages, save_state
 
 STATE_BRANCH = "state/health"
 #: Bump when health rules change so cached findings are re-evaluated.
@@ -114,7 +114,10 @@ def artwork_findings(entry: dict[str, Any]) -> Findings:
             size = check_art_url(url)
         except HTTPError as exc:
             exc.close()
-            if exc.code == 429 or exc.code >= 500:
+            if (
+                exc.code == HTTPStatus.TOO_MANY_REQUESTS
+                or exc.code >= HTTPStatus.INTERNAL_SERVER_ERROR
+            ):
                 raise TransientError(f"{url} answered HTTP {exc.code}") from exc
             findings.problems.append(f"{kind} {url}: HTTP {exc.code}")
             continue

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_python_requirement_matches_the_pinned_runtime() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     python = (ROOT / ".python-version").read_text().strip()
-    assert project["project"]["requires-python"] == f"=={python}"
+    assert project["project"]["requires-python"] == f"=={python.rpartition('.')[0]}.*"
 
 
 def _filtered_in(path: str, patterns: list[str]) -> bool:
@@ -91,8 +91,8 @@ def test_the_daily_pipeline_starts_with_the_import_which_calls_the_rest() -> Non
     jobs = yaml.safe_load(
         (ROOT / ".github/workflows/import-themerrdb.yml").read_text()
     )["jobs"]
-    assert jobs["health"]["uses"] == "./.github/workflows/catalog-health.yml"
-    assert jobs["publish"]["uses"] == "./.github/workflows/publish-catalog.yml"
+    assert jobs["health"]["uses"] == "$/.github/workflows/catalog-health.yml"
+    assert jobs["publish"]["uses"] == "$/.github/workflows/publish-catalog.yml"
     # The day's contributions go out whatever the import did.
     assert jobs["health"]["if"] == jobs["publish"]["if"] == "${{ !cancelled() }}"
 
@@ -139,7 +139,7 @@ def test_workflows_pin_actions_bound_runtime_and_do_not_persist_credentials(
         with subtests.test(path=path.name):
             for action in re.findall(r"(?m)^\s*-?\s*uses: (.+)$", path.read_text()):
                 # The repository's own workflows are called at this commit.
-                if action.startswith("./.github/workflows/"):
+                if action.startswith("$/.github/workflows/"):
                     continue
                 assert re.search(r"@[0-9a-f]{40} # v\d+\.\d+\.\d+$", action)
             for job in workflow["jobs"].values():
