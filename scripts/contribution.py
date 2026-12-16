@@ -21,9 +21,9 @@ lazy from scripts.catalog import (
     EntryIndex,
     entry_json,
     entry_path,
+    extract_youtube_id,
     new_entry,
 )
-lazy from scripts.import_themerrdb import extract_youtube_id
 
 ROOT = Path(__file__).resolve().parents[1]
 #: What GitHub writes under a heading whose issue form field was left empty.

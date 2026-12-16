@@ -12,40 +12,8 @@ lazy import pytest
 lazy from schema.contract import validate_entry
 lazy from scripts import import_themerrdb as importer
 lazy from scripts.catalog import EntryIndex, planned_file_changes
+lazy from tests.builders import movie
 lazy from tests.changes import apply_changes
-lazy from tests.test_catalog import movie
-
-
-def test_extract_youtube_id(subtests: pytest.Subtests) -> None:
-    valid_cases = [
-        ("4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://www.youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://www.youtube.com/watch?v=4xdyx5NVUhI&t=10s", "4xdyx5NVUhI"),
-        ("https://youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://m.youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://youtu.be/4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://www.youtube.com/embed/4xdyx5NVUhI", "4xdyx5NVUhI"),
-        ("https://www.youtube.com/v/4xdyx5NVUhI", "4xdyx5NVUhI"),
-    ]
-    for input_val, expected in valid_cases:
-        with subtests.test(input_val=input_val):
-            assert importer.extract_youtube_id(input_val) == expected
-
-    invalid_cases = [
-        None,
-        "",
-        "   ",
-        "short",
-        "too_long_youtube_id_12345",
-        "https://vimeo.com/123456",
-        "https://youtube.com/watch",
-        "https://youtube.com/watch?v=short",
-        "https://youtube.com/watch?v=4xdyx5NVUhI%0A",
-        "https://[malformed/watch?v=4xdyx5NVUhI",
-    ]
-    for input_val in invalid_cases:
-        with subtests.test(input_val=input_val):
-            assert importer.extract_youtube_id(input_val) is None
 
 
 def test_parse_year() -> None:

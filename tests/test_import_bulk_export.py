@@ -3,7 +3,6 @@
 lazy import json
 lazy import zipfile
 lazy from pathlib import Path
-lazy from typing import Any
 lazy from unittest import mock
 
 lazy import pytest
@@ -17,12 +16,8 @@ lazy from scripts.import_bulk_export import (
     import_bulk_export,
     merge_entry,
 )
+lazy from tests.builders import entry_count
 lazy from tests.changes import apply_changes
-
-
-def entry_count(result: dict[str, Any], outcome: Outcome) -> int:
-    """How many entries a bulk import gave *outcome*."""
-    return sum(result["entries"][outcome].values())
 
 
 @pytest.fixture

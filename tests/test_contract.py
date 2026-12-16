@@ -17,7 +17,7 @@ lazy from schema.contract import (
     parse_entry_file_stem,
     validate_entry,
 )
-lazy from tests.test_catalog import collection, movie
+lazy from tests.builders import collection, movie
 
 TMDB = "https://image.tmdb.org/t/p/original/zgZRJZvZn5cpsWAB0zMUdad3iZd.jpg"
 TPDB = "https://theposterdb.com/api/assets/207889"

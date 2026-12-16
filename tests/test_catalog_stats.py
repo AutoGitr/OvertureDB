@@ -3,7 +3,7 @@
 lazy from xml.etree import ElementTree as ET
 
 lazy from scripts.catalog_stats import dashboard, statistics_json, summarize
-lazy from tests.test_catalog import collection, movie
+lazy from tests.builders import collection, movie
 
 
 def test_totals_count_both_theme_sources_and_shared_assets() -> None:

@@ -37,10 +37,9 @@ lazy from scripts.preset_contribution import (
     reencode,
     slug,
 )
+lazy from tests.builders import POSTER, TMDB, preset
 
 ROOT = Path(__file__).resolve().parents[1]
-POSTER = "https://autogitr.github.io/OvertureDB/presets/holidays/christmas-poster.jpg"
-TMDB = "https://image.tmdb.org/t/p/original/zgZRJZvZn5cpsWAB0zMUdad3iZd.jpg"
 ATTACHMENT = (
     "https://github.com/user-attachments/assets/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
 )
@@ -50,60 +49,6 @@ def image(width: int, height: int, kind: str = "JPEG") -> bytes:
     output = io.BytesIO()
     Image.new("RGB", (width, height), "red").save(output, kind)
     return output.getvalue()
-
-
-def preset(**changes: Any) -> dict[str, Any]:
-    value: dict[str, Any] = {
-        "preset_version": PRESET_VERSION,
-        "preset": {
-            "id": "holidays",
-            "title": "Holidays",
-            "description": "Holiday titles.",
-            "category": "seasonal",
-            "tags": [],
-            "media_types": ["movie", "show"],
-        },
-        "groups": [
-            {
-                "name": "Decades",
-                "generator": {
-                    "dimension": "decade",
-                    "media_types": ["movie"],
-                    "smart": True,
-                },
-            }
-        ],
-        "collections": [
-            {
-                "title": "Christmas",
-                "collection_group": "Holidays",
-                "active_start_mmdd": "12-01",
-                "active_end_mmdd": "12-26",
-                "criteria": {
-                    "movie": {
-                        "conditions": [
-                            {
-                                "kind": "field",
-                                "field": "tmdb_keyword",
-                                "operator": "is",
-                                "value": "christmas",
-                            }
-                        ]
-                    },
-                    "show": {
-                        "conditions": [
-                            {
-                                "kind": "source",
-                                "source": {"type": "mdblist", "identifiers": ["a/b"]},
-                            }
-                        ]
-                    },
-                },
-            }
-        ],
-    }
-    value.update(changes)
-    return value
 
 
 def test_every_preset_in_the_repository_is_published_as_given() -> None:

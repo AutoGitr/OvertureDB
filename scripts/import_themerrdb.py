@@ -13,7 +13,6 @@ lazy import re
 lazy import sys
 lazy from pathlib import Path
 lazy from typing import Any, cast
-lazy from urllib.parse import parse_qs, urlparse
 
 lazy from schema.contract import (
     IMDB_ID_PATTERN,
@@ -21,50 +20,18 @@ lazy from schema.contract import (
     POSTER_FIELDS,
     TITLE_MAX_LENGTH,
     YEAR_RANGE,
-    YOUTUBE_ID_PATTERN,
     validate_entry,
 )
 lazy from scripts import publication
-lazy from scripts.catalog import EntryIndex, entry_path, new_entry, planned_file_changes
+lazy from scripts.catalog import (
+    EntryIndex,
+    entry_path,
+    extract_youtube_id,
+    new_entry,
+    planned_file_changes,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def extract_youtube_id(value: object) -> str | None:
-    """Extract an 11-character YouTube video ID from a URL or raw ID string."""
-    if not value or not isinstance(value, str):
-        return None
-
-    cleaned = value.strip()
-    if YOUTUBE_ID_PATTERN.fullmatch(cleaned):
-        return cleaned
-
-    try:
-        parsed = urlparse(cleaned)
-    except ValueError:
-        return None
-
-    host = parsed.hostname or ""
-    path = parsed.path
-    if parsed.scheme not in {"https", "http"} or parsed.username or parsed.password:
-        return None
-
-    if host in {"www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"}:
-        if path == "/watch":
-            params = parse_qs(parsed.query)
-            video_ids = params.get("v")
-            if video_ids and YOUTUBE_ID_PATTERN.fullmatch(video_ids[0]):
-                return video_ids[0]
-        elif path.startswith(("/embed/", "/v/", "/shorts/")):
-            video_id = path.split("/")[2]
-            if YOUTUBE_ID_PATTERN.fullmatch(video_id):
-                return video_id
-    elif host in {"youtu.be", "www.youtu.be"}:
-        candidate = path.strip("/")
-        if YOUTUBE_ID_PATTERN.fullmatch(candidate):
-            return candidate
-
-    return None
 
 
 def parse_year(date_str: object) -> int | None:

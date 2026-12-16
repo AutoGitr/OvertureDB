@@ -20,7 +20,7 @@ lazy from http.client import HTTPMessage
 lazy from pathlib import Path
 lazy from typing import IO, Any, override
 lazy from urllib.error import HTTPError
-lazy from urllib.parse import SplitResult, urlencode, urlsplit
+lazy from urllib.parse import SplitResult, parse_qs, urlencode, urlsplit
 lazy from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 lazy from schema.contract import (
@@ -33,6 +33,7 @@ lazy from schema.contract import (
     PRESET_DIR,
     PRESET_ID_PATTERN,
     SCHEMA_VERSION,
+    YOUTUBE_ID_PATTERN,
     Identity,
     art_source,
     check_catalog_art_url,
@@ -408,6 +409,43 @@ def _youtube(url: str) -> bytes:
         raise TransientError(f"YouTube answered HTTP {exc.code}") from exc
     except OSError as exc:
         raise TransientError(str(exc)) from exc
+
+
+def extract_youtube_id(value: object) -> str | None:
+    """Extract an 11-character YouTube video ID from a URL or raw ID string."""
+    if not value or not isinstance(value, str):
+        return None
+
+    cleaned = value.strip()
+    if YOUTUBE_ID_PATTERN.fullmatch(cleaned):
+        return cleaned
+
+    try:
+        parsed = urlsplit(cleaned)
+    except ValueError:
+        return None
+
+    host = parsed.hostname or ""
+    path = parsed.path
+    if parsed.scheme not in {"https", "http"} or parsed.username or parsed.password:
+        return None
+
+    if host in {"www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"}:
+        if path == "/watch":
+            params = parse_qs(parsed.query)
+            video_ids = params.get("v")
+            if video_ids and YOUTUBE_ID_PATTERN.fullmatch(video_ids[0]):
+                return video_ids[0]
+        elif path.startswith(("/embed/", "/v/", "/shorts/")):
+            video_id = path.split("/")[2]
+            if YOUTUBE_ID_PATTERN.fullmatch(video_id):
+                return video_id
+    elif host in {"youtu.be", "www.youtu.be"}:
+        candidate = path.strip("/")
+        if YOUTUBE_ID_PATTERN.fullmatch(candidate):
+            return candidate
+
+    return None
 
 
 def _watch_url(youtube_id: str) -> str:

@@ -12,8 +12,7 @@ lazy import pytest
 
 lazy from scripts import catalog, github
 lazy from scripts import catalog_health as health
-lazy from tests.test_catalog import movie
-lazy from tests.test_presets import POSTER, TMDB, preset
+lazy from tests.builders import POSTER, TMDB, movie, preset
 
 NOW = datetime(2026, 10, 13, 12, tzinfo=UTC)
 

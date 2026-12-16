@@ -25,6 +25,7 @@ lazy from schema.contract import (
     validate_entry,
 )
 lazy from scripts import catalog
+lazy from tests.builders import movie
 
 
 def jpeg(width: int, height: int) -> bytes:
@@ -36,37 +37,6 @@ def jpeg(width: int, height: int) -> bytes:
 
 def png(width: int, height: int) -> bytes:
     return b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", width, height)
-
-
-def movie(**changes: Any) -> dict[str, Any]:
-    return {
-        "media_type": "movie",
-        "title": "A Movie",
-        "year": 2026,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/movie.jpg",
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-        **changes,
-    }
-
-
-def collection(**changes: Any) -> dict[str, Any]:
-    return {
-        "media_type": "collection",
-        "title": "A Collection",
-        "tmdb_id": 10,
-        "poster_url_individual": None,
-        "poster_url_matte": None,
-        "poster_url_overlay": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": "4xdyx5NVUhI",
-        **changes,
-    }
 
 
 def header(**changes: Any) -> dict[str, Any]:
@@ -682,3 +652,35 @@ def test_aspect_tolerance_is_the_contracts_and_bounds_at_one_percent() -> None:
     assert catalog.ASPECT_TOLERANCE is ASPECT_TOLERANCE == pytest.approx(0.01)
     assert catalog.aspect_problem("poster", 990, 1500) is None
     assert catalog.aspect_problem("poster", 989, 1500) is not None
+
+
+def test_extract_youtube_id(subtests: pytest.Subtests) -> None:
+    valid_cases = [
+        ("4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://www.youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://www.youtube.com/watch?v=4xdyx5NVUhI&t=10s", "4xdyx5NVUhI"),
+        ("https://youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://m.youtube.com/watch?v=4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://youtu.be/4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://www.youtube.com/embed/4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://www.youtube.com/v/4xdyx5NVUhI", "4xdyx5NVUhI"),
+    ]
+    for input_val, expected in valid_cases:
+        with subtests.test(input_val=input_val):
+            assert catalog.extract_youtube_id(input_val) == expected
+
+    invalid_cases = [
+        None,
+        "",
+        "   ",
+        "short",
+        "too_long_youtube_id_12345",
+        "https://vimeo.com/123456",
+        "https://youtube.com/watch",
+        "https://youtube.com/watch?v=short",
+        "https://youtube.com/watch?v=4xdyx5NVUhI%0A",
+        "https://[malformed/watch?v=4xdyx5NVUhI",
+    ]
+    for input_val in invalid_cases:
+        with subtests.test(input_val=input_val):
+            assert catalog.extract_youtube_id(input_val) is None

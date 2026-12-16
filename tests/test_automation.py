@@ -19,9 +19,8 @@ lazy from scripts.contribution import (
     parse_issue_form,
 )
 lazy from scripts.import_bulk_export import import_bulk_export, load_incoming_entries
+lazy from tests.builders import entry_count, movie
 lazy from tests.changes import apply_changes
-lazy from tests.test_catalog import movie
-lazy from tests.test_import_bulk_export import entry_count
 
 
 @pytest.fixture(autouse=True)
