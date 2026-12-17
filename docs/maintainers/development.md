@@ -16,7 +16,7 @@ bash scripts/pre-commit-check.sh            # Git Bash on Windows
 git config core.hooksPath .githooks         # run it on every commit
 ```
 
-It checks the lockfile, Ruff, strict Pyright, pytest, workflow invariants and
+It checks the lockfile, Ruff, strict Pyright, ty, pytest, workflow invariants and
 every entry. Every statement and branch of `schema/` and `scripts/` is covered
 by a test, and the gate fails below 100%; remove code that no input can reach
 instead of excluding it. After changing dependencies, also run
@@ -47,7 +47,7 @@ workflows push.
 
 ## Lint and type exceptions
 
-Everything passes strict Pyright, and unused suppressions fail. Tests allow
+Everything passes strict Pyright and ty, and unused suppressions fail. Tests allow
 `S101` (pytest assertions) and CLI entry points `T201` (printing is their
 interface). Parsed JSON is narrowed with `is_object` and `is_array` from
 `schema/contract.py`, where `validate_entry` returns an `Entry`, whose fields a

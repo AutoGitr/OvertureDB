@@ -84,7 +84,8 @@ def unwrap(raw: str | None) -> str | None:
     if value.startswith("<") and value.endswith(">"):
         value = value[1:-1].strip()
     if markdown := re.fullmatch(r"\[[^\]]*\]\(\s*(https?://[^\s)]+)\s*\)", value):
-        value = markdown[1]
+        link: str = markdown[1]
+        return link
     return value or None
 
 
@@ -178,7 +179,8 @@ def _parse_external_ids(
                 "IMDb ID must use the format tt followed by digits "
                 "or an IMDb title URL."
             )
-        imdb_id = match[1].lower()
+        title_id: str = match[1]
+        imdb_id = title_id.lower()
 
     if media_type == "collection":
         if tmdb_id is None or tvdb_id is not None or imdb_id is not None:
@@ -273,7 +275,7 @@ def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
 
     tmdb_id, tvdb_id, imdb_id = _parse_external_ids(body, media_type)
 
-    art = {
+    art: dict[str, str] = {
         name: url
         for name, label in ART_LABELS.items()
         if (
@@ -379,6 +381,7 @@ def is_replacement(
             return True
     for art_field, new in parsed.art.items():
         old = existing.get(art_field)
+        # ty: ignore[missing-union-attribute] -- it widens .get() over mixed keys to any value
         if old and new.strip() != old.strip():
             return True
 
@@ -498,6 +501,7 @@ def format_media_comparison(existing: Entry | None, updated: Entry | None) -> st
     def selections(entry: Entry | None) -> dict[str, str | None]:
         theme = entry and entry["youtube_id_overturedb"]
         posters = _season_posters(entry) if entry else {}
+        # ty: ignore[invalid-explicit-return] -- it widens .get() over mixed keys to any value
         return {
             **{label: entry and entry.get(name) for name, label in ART_LABELS.items()},
             **{f"Season {num} Poster": posters.get(num) for num in season_nums},

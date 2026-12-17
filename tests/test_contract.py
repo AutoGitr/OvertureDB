@@ -286,7 +286,7 @@ def test_a_consistent_poster_is_a_collections_on_tmdb_or_theposterdb() -> None:
             "https://image.tmdb.org/t/p/original/a.jpg",
             "https://theposterdb.com/api/assets/7",
         ):
-            assert validate_entry(collection(**{field: url}))
+            validate_entry(collection(**{field: url}))
         with pytest.raises(ValueError, match="TMDB or TPDb"):
             validate_entry(
                 collection(**{field: "https://assets.fanart.tv/fanart/a.jpg"})
@@ -295,7 +295,7 @@ def test_a_consistent_poster_is_a_collections_on_tmdb_or_theposterdb() -> None:
             validate_entry(
                 movie(**{field: "https://image.tmdb.org/t/p/original/a.jpg"})
             )
-    assert validate_entry(
+    validate_entry(
         collection(poster_url_individual="https://assets.fanart.tv/fanart/a.jpg")
     )
     with pytest.raises(ValueError, match="contract"):

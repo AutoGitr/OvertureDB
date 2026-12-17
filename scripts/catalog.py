@@ -407,7 +407,8 @@ def _youtube(url: str) -> bytes:
     request = Request(url, headers={"User-Agent": "OvertureDB"})  # ruff: ignore[suspicious-url-open-usage] -- fixed HTTPS host
     try:
         with urlopen(request, timeout=20) as response:  # ruff: ignore[suspicious-url-open-usage] -- fixed HTTPS host
-            return response.read(_WATCH_PAGE_LIMIT)
+            page: bytes = response.read(_WATCH_PAGE_LIMIT)
+            return page
     except HTTPError as exc:
         exc.close()
         if exc.code in {401, 403, 404}:

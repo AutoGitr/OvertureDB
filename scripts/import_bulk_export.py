@@ -94,6 +94,7 @@ def entry_changes(existing: Entry | None, updated: Entry) -> list[Change]:
     changes: list[Change] = []
     if existing:
         changes.extend(
+            # ty: ignore[invalid-argument-type] -- it widens .get() over mixed keys to any value
             Change("identifiers", name, value)
             for name in IDENTITY_FIELDS
             if existing.get(name) is None and (value := updated.get(name)) is not None
@@ -104,6 +105,7 @@ def entry_changes(existing: Entry | None, updated: Entry) -> list[Change]:
         old = existing and existing.get(name)
         if (new := updated.get(name)) and new != old:
             kind = "backgrounds" if name == "background_url" else "posters"
+            # ty: ignore[invalid-argument-type] -- it widens .get() over mixed keys to any value
             changes.append(Change(kind, ART_LABELS[name], new, old))
     held = _season_posters(existing) if existing else {}
     changes.extend(

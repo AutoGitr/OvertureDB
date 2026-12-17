@@ -67,7 +67,8 @@ class PresetContribution:
 
 def slug(text: str) -> str:
     """Return *text* as lowercase words joined by hyphens: ``Christmas Eve``."""
-    return "-".join(re.findall(r"[a-z0-9]+", text.casefold()))
+    words: list[str] = re.findall(r"[a-z0-9]+", text.casefold())
+    return "-".join(words)
 
 
 #: The heading GitHub writes for each preset form field, by contract name.

@@ -26,6 +26,7 @@ else
 fi
 uv run --locked zizmor --offline --quiet .github/workflows
 uv run --locked pyright
+uv run --locked ty check
 uv run --locked python -m pytest --cov
 uv run --locked python -m scripts.catalog validate
 if [ -d ../Overture/src/overture ]; then

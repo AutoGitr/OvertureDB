@@ -133,11 +133,15 @@ def parse_command(body: str) -> tuple[str, str] | None:
     )
     if not match or (match[1] == "approve" and match[2]):
         return None
-    return match[1], (match[2] or "").strip()
+    command: str = match[1]
+    reason: str | None = match[2]
+    return command, (reason or "").strip()
 
 
 def _permission(repo: str, actor: str) -> str:
-    return github.api(f"repos/{repo}/collaborators/{actor}/permission")["permission"]
+    answer = github.api(f"repos/{repo}/collaborators/{actor}/permission")
+    permission: str = answer["permission"]
+    return permission
 
 
 def can_write(repo: str, actor: str) -> bool:
@@ -812,7 +816,7 @@ def approval_is_current(
     ):
         return False
     current = github.api(f"repos/{repo}/issues/comments/{comment['id']}")
-    return (
+    return bool(
         current.get("body") == comment.get("body")
         and current.get("updated_at") == comment.get("updated_at")
         and current["user"]["login"] == comment["user"]["login"]

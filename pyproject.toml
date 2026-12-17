@@ -16,6 +16,7 @@ dev = [
     "pytest-cov==7.1.0",
     "pyyaml==6.0.4",
     "ruff==0.17.7",
+    "ty==1.5.0",
     "zizmor==1.33.1",
 ]
 
@@ -57,6 +58,41 @@ reportImplicitOverride = "error"
 reportPropertyTypeMismatch = "error"
 reportUninitializedInstanceVariable = "error"
 reportImportCycles = "error"
+
+# ty runs beside Pyright, which alone checks what a Pydantic model is built
+# with, import cycles and attributes never set. ty alone reports an ``Any``
+# returned as a declared type, a name its class shadows and a condition that
+# cannot vary.
+[tool.ty.environment]
+python-version = "3.15"
+python-platform = "all"
+extra-paths = ["typings"]
+
+[tool.ty.src]
+include = ["scripts", "schema", "tests"]
+
+[tool.ty.project-manager]
+project = "uv" # missing-direct-dependency reads the declared dependencies from it
+
+[tool.ty.analysis]
+return-type-inference = "always"
+strict-equality-semantics = true
+# A suppression names the checker it is for.
+respect-type-ignore-comments = false
+
+[tool.ty.rules]
+all = "error"
+# An empty string, 0 and None all mean a value is not known.
+truthiness-test-of-none-union = "ignore"
+# Annotating a value is how JSON whose shape is known gets its type.
+unsound-assignment = "ignore"
+# It misses what another task or a ``finally`` can change.
+redundant-condition-strict = "ignore"
+
+# Tests read JSON by key.
+[[tool.ty.overrides]]
+include = ["tests/**"]
+rules = { unsound-return = "ignore" }
 
 [tool.ruff]
 target-version = "py315"
