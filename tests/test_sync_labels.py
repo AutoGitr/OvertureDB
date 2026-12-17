@@ -1,6 +1,7 @@
 """Label reconciliation must make drift visible before changing anything."""
 
 lazy import json
+lazy from pathlib import Path
 lazy from unittest.mock import MagicMock, patch
 
 lazy import pytest
@@ -83,3 +84,31 @@ def test_invalid_repository_never_reaches_github(pages: MagicMock) -> None:
     with pytest.raises(ValueError, match=r"Repository must be OWNER/REPO"):
         sync_labels.sync("owner/repo?query", [LABEL], apply=True)
     pages.assert_not_called()
+
+
+def test_the_manifest_must_hold_valid_distinct_labels(
+    subtests: pytest.Subtests, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = tmp_path / ".github/labels.json"
+    manifest.parent.mkdir()
+    monkeypatch.setattr(sync_labels, "__file__", str(tmp_path / "scripts/labels.py"))
+    manifest.write_text(json.dumps([LABEL]))
+    assert sync_labels.load_labels() == [LABEL]
+    for labels, message in (
+        ([{**LABEL, "color": "EDEDED"}], "Invalid color for ci"),
+        ([{**LABEL, "description": ""}], "Invalid description for ci"),
+        ([{**LABEL, "description": "x" * 101}], "Invalid description for ci"),
+        ([LABEL, {**LABEL, "name": "CI"}], "duplicate label: 'CI'"),
+        ([{**LABEL, "name": " ci"}], "ambiguous or duplicate label: ' ci'"),
+        ([], "must not be empty"),
+    ):
+        manifest.write_text(json.dumps(labels))
+        with subtests.test(labels=labels), pytest.raises(ValueError, match=message):
+            sync_labels.load_labels()
+
+
+@patch.object(sync_labels, "sync", MagicMock(side_effect=RuntimeError("no access")))
+def test_a_failed_sync_reports_why(capsys: pytest.CaptureFixture[str]) -> None:
+    with patch("sys.argv", ["sync_labels.py", "--apply"]):
+        assert sync_labels.main() == 1
+    assert "Label synchronization failed: no access" in capsys.readouterr().err

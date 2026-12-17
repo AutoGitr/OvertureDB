@@ -7,6 +7,7 @@ lazy from unittest import mock
 
 lazy import pytest
 
+lazy from scripts.catalog import EntryIndex
 lazy from scripts.import_bulk_export import (
     Change,
     Outcome,
@@ -14,9 +15,10 @@ lazy from scripts.import_bulk_export import (
     create_new_entry,
     format_review_markdown,
     import_bulk_export,
+    load_incoming_entries,
     merge_entry,
 )
-lazy from tests.builders import entry_count
+lazy from tests.builders import entry_count, movie
 lazy from tests.changes import apply_changes
 
 
@@ -429,6 +431,70 @@ def test_rejection_over_1mb_file_directory(tmp_path: Path) -> None:
     ) as ctx:
         import_bulk_export(overture_dir=tmp_path, input_dir=large_dir)
     assert "exceeds maximum size" in str(ctx.value)
+
+
+@mock.patch("scripts.import_bulk_export.MAX_TOTAL_UNCOMPRESSED_BYTES", 3)
+def test_rejection_over_the_total_size(tmp_path: Path) -> None:
+    for name in ("a.json", "b.json"):
+        (tmp_path / name).write_text("{}")
+    with pytest.raises(ValueError, match=r"uncompressed size \(50 MB\)"):
+        load_incoming_entries(input_dir=tmp_path)
+
+
+def test_entries_come_from_one_archive_or_directory(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="exactly one archive or input directory"):
+        load_incoming_entries()
+    with pytest.raises(ValueError, match="exactly one archive or input directory"):
+        load_incoming_entries(archive_path=tmp_path / "a.zip", input_dir=tmp_path)
+
+
+def test_a_missing_year_is_filled_and_reviewed_as_a_change(
+    tmp_path: Path, data_dir: Path
+) -> None:
+    (data_dir / "movies/tmdb-1.json").write_text(json.dumps(movie(year=None)))
+    incoming = tmp_path / "incoming"
+    incoming.mkdir()
+    (incoming / "movie.json").write_text(json.dumps(movie()))
+    result = import_bulk_export(overture_dir=tmp_path, input_dir=incoming)
+    assert entry_count(result, "updated") == 1
+    assert result["changes"] == {"release years": {"filled": 1}}
+    saved = json.loads(result["additions"]["data/movies/tmdb-1.json"])
+    assert saved["year"] == 2026
+
+
+def test_putting_seasons_in_order_changes_no_value(
+    tmp_path: Path, data_dir: Path
+) -> None:
+    seasons = [
+        {
+            "season_num": number,
+            "poster_url": f"https://image.tmdb.org/t/p/original/{number}.jpg",
+        }
+        for number in (2, 1)
+    ]
+    show = movie(media_type="show", seasons=seasons)
+    (data_dir / "shows/tmdb-1.json").write_text(json.dumps(show))
+    incoming = tmp_path / "incoming"
+    incoming.mkdir()
+    (incoming / "show.json").write_text(json.dumps(show))
+    result = import_bulk_export(overture_dir=tmp_path, input_dir=incoming)
+    assert entry_count(result, "unchanged") == 1
+    assert (result["changes"], result["review_markdown"]) == ({}, "")
+    saved = json.loads(result["additions"]["data/shows/tmdb-1.json"])
+    assert [season["season_num"] for season in saved["seasons"]] == [1, 2]
+
+
+def test_an_unmatched_entry_never_replaces_an_existing_file(
+    tmp_path: Path, data_dir: Path
+) -> None:
+    (data_dir / "movies/tmdb-1.json").write_text(json.dumps(movie()))
+    incoming = tmp_path / "incoming"
+    incoming.mkdir()
+    (incoming / "movie.json").write_text(json.dumps(movie(title="Other")))
+    with mock.patch.object(EntryIndex, "find", return_value=None):
+        result = import_bulk_export(overture_dir=tmp_path, input_dir=incoming)
+    assert result["errors"] == ["movie.json: Target path already indexed - tmdb-1.json"]
+    assert result["additions"] == {}
 
 
 def test_partial_import_writes_changes_and_reports_errors(

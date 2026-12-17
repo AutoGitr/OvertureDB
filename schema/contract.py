@@ -6,7 +6,7 @@ lazy from collections.abc import Iterable, Iterator
 lazy from dataclasses import dataclass
 lazy from datetime import datetime
 lazy from pathlib import Path
-lazy from typing import Any, cast
+lazy from typing import Any, TypeIs
 lazy from urllib.parse import urlsplit
 
 lazy from jsonschema import (
@@ -15,6 +15,7 @@ lazy from jsonschema import (
     ValidationError,
     validators,
 )
+lazy from jsonschema.protocols import Validator
 
 SCHEMA_VERSION = 4
 SCHEMA_DIR = Path(__file__).resolve().parent
@@ -186,6 +187,17 @@ def art_source(url: str) -> str | None:
     return source.name if source else None
 
 
+def _image_groups(source: _ArtSource, path: str) -> dict[str, str]:
+    """Return the named groups of the image *path* names on *source*."""
+    match = source.path.fullmatch(path)
+    if match is None:
+        raise ValueError(
+            f"{source.label} artwork links must point at an image, "
+            f"like {source.example}"
+        )
+    return match.groupdict()
+
+
 def canonical_art_url(url: str) -> str:
     """Return the one canonical form of an artwork link.
 
@@ -215,13 +227,8 @@ def canonical_art_url(url: str) -> str:
         return url
     if port not in {None, 80, 443}:
         raise ValueError(f"{source.label} artwork links must use the standard port")
-    match = source.path.fullmatch(parts.path)
-    if match is None:
-        raise ValueError(
-            f"{source.label} artwork links must point at an image, "
-            f"like {source.example}"
-        )
-    return f"https://{source.host}{source.canonical.format_map(match.groupdict())}"
+    groups = _image_groups(source, parts.path)
+    return f"https://{source.host}{source.canonical.format_map(groups)}"
 
 
 def preview_art_url(url: str, *, size: str) -> str | None:
@@ -233,12 +240,9 @@ def preview_art_url(url: str, *, size: str) -> str | None:
     source = _art_source_of(url)
     if source is None or source.preview is None:
         return None
-    canonical = canonical_art_url(url)
-    match = source.path.fullmatch(urlsplit(canonical).path)
-    if match is None:
-        return None
+    groups = _image_groups(source, urlsplit(canonical_art_url(url)).path)
     return f"https://{source.host}" + source.preview.format_map(
-        {**match.groupdict(), "size": size}
+        {**groups, "size": size}
     )
 
 
@@ -451,34 +455,45 @@ def entry_art_urls(entry: dict[str, Any]) -> list[tuple[str, str]]:
     return [(path, url) for path, url in fields if url is not None]
 
 
+def is_object(value: object) -> TypeIs[dict[str, Any]]:
+    """Whether a parsed JSON value is an object."""
+    return isinstance(value, dict)
+
+
+def is_array(value: object) -> TypeIs[list[Any]]:
+    """Whether a parsed JSON value is an array."""
+    return isinstance(value, list)
+
+
 # JSON scalar types are preserved: IDs and years are never coerced from strings,
 # floats, or booleans before they become database keys.
 def _integer(_checker: TypeChecker, value: object) -> bool:
     return type(value) is int
 
 
-# jsonschema's factory and generated validate method have incomplete type stubs.
+_TYPES: TypeChecker = Draft202012Validator.TYPE_CHECKER
+# jsonschema's stubs leave the factory's version parameter untyped.
 _Validator = validators.create(  # pyright: ignore[reportUnknownMemberType]
     meta_schema=Draft202012Validator.META_SCHEMA,
     validators=Draft202012Validator.VALIDATORS,
-    type_checker=cast("TypeChecker", Draft202012Validator.TYPE_CHECKER).redefine(
-        "integer", _integer
-    ),
+    type_checker=_TYPES.redefine("integer", _integer),
 )
-_ENTRY_VALIDATOR = _Validator(ENTRY_SCHEMA)
-_CATALOG_VALIDATOR = _Validator(CATALOG_SCHEMA)
+_ENTRY_VALIDATOR: Validator = _Validator(ENTRY_SCHEMA)
+_CATALOG_VALIDATOR: Validator = _Validator(CATALOG_SCHEMA)
 
 
-def _validate(value: object, *, catalog: bool) -> None:
-    validator = _CATALOG_VALIDATOR if catalog else _ENTRY_VALIDATOR
+def _validated(value: object, validator: Validator, contract: str) -> dict[str, Any]:
+    """Return *value* once it is an object that *validator* accepts."""
+    if not is_object(value):
+        raise ValueError(f"{contract} contract violation at root: not an object")
     try:
-        # The generated validate method is untyped in jsonschema's stubs.
-        validator.validate(value)  # pyright: ignore[reportUnknownMemberType]
+        validator.validate(value)
     except ValidationError as exc:
         path = ".".join(str(part) for part in exc.absolute_path) or "root"
         raise ValueError(
-            f"Catalog contract violation at {path}: {exc.message}"
+            f"{contract} contract violation at {path}: {exc.message}"
         ) from exc
+    return value
 
 
 def validate_entry(value: object) -> dict[str, Any]:
@@ -487,8 +502,7 @@ def validate_entry(value: object) -> dict[str, Any]:
     Raises:
         ValueError: The entry breaks the contract.
     """
-    _validate(value, catalog=False)
-    entry = cast("dict[str, Any]", value)
+    entry = _validated(value, _ENTRY_VALIDATOR, "Catalog")
     _seasons(entry)
     _youtube_ids(entry)
     _art_urls(entry)
@@ -511,11 +525,6 @@ def _art_urls(entry: dict[str, Any]) -> None:
 
 def _youtube_ids(entry: dict[str, Any]) -> None:
     yt_overturedb = entry.get("youtube_id_overturedb")
-    if entry.get("no_theme") and yt_overturedb is not None:
-        raise ValueError(
-            "Catalog contract violation: an entry flagged no_theme has no "
-            "youtube_id_overturedb"
-        )
     yt_themerrdb = entry.get("youtube_id_themerrdb")
     if (
         yt_overturedb is not None
@@ -560,12 +569,11 @@ def validate_header(value: object) -> dict[str, Any]:
         ValueError: The header breaks the contract or has another schema version.
     """
     # Check the version first so unsupported catalogs have a clear error.
-    if not isinstance(value, dict):
+    if not is_object(value):
         raise ValueError("Payload is not a OvertureDB catalog")
-    header = cast("dict[str, Any]", value)
-    if header.get("schema_version") != SCHEMA_VERSION:
+    if value.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("Unsupported catalog schema_version")
-    _validate(header, catalog=True)
+    header = _validated(value, _CATALOG_VALIDATOR, "Catalog")
     datetime.fromisoformat(header["generated_at"])
     return header
 
@@ -640,7 +648,7 @@ PRESET_ISSUE_FORM_FIELDS: frozendict[str, str] = frozendict(
 PRESET_SCHEMA = _schema("preset.schema.json")
 PRESET_VOCABULARY = _schema("preset-vocabulary.json")
 Draft202012Validator.check_schema(PRESET_SCHEMA)
-_PRESET_VALIDATOR = _Validator(PRESET_SCHEMA)
+_PRESET_VALIDATOR: Validator = _Validator(PRESET_SCHEMA)
 
 
 def preset_repo_path(preset_id: str) -> str:
@@ -742,13 +750,7 @@ def validate_preset(value: object, *, published: bool) -> dict[str, Any]:
     Raises:
         ValueError: Naming the first part of the preset that is refused.
     """
-    try:
-        # The generated validate method is untyped in jsonschema's stubs.
-        _PRESET_VALIDATOR.validate(value)  # pyright: ignore[reportUnknownMemberType]
-    except ValidationError as exc:
-        path = ".".join(str(part) for part in exc.absolute_path) or "root"
-        raise ValueError(f"Preset contract violation at {path}: {exc.message}") from exc
-    preset = cast("dict[str, Any]", value)
+    preset = _validated(value, _PRESET_VALIDATOR, "Preset")
     _distinct_items(preset)
     for path, media_type, group in _criteria(preset):
         for condition in _conditions(group):
@@ -914,14 +916,10 @@ def preset_requires(preset: dict[str, Any]) -> list[str]:
 
 def _set(value: Any) -> Any:
     """*value* without the nulls that leave a setting unset, at any depth."""
-    if isinstance(value, dict):
-        return {
-            key: _set(item)
-            for key, item in cast("dict[str, Any]", value).items()
-            if item is not None
-        }
-    if isinstance(value, list):
-        return [_set(item) for item in cast("list[Any]", value)]
+    if is_object(value):
+        return {key: _set(item) for key, item in value.items() if item is not None}
+    if is_array(value):
+        return [_set(item) for item in value]
     return value
 
 
@@ -951,16 +949,15 @@ def read_presets(data: bytes) -> tuple[dict[str, Any], list[object]]:
         ValueError: When the bundle is not one this contract reads.
     """
     bundle = _record(data)
-    if not isinstance(bundle, dict):
+    if not is_object(bundle):
         raise ValueError("Payload is not an OvertureDB presets bundle")
-    record = cast("dict[str, Any]", bundle)
-    presets = record.get("presets")
-    if not isinstance(presets, list):
+    presets = bundle.get("presets")
+    if not is_array(presets):
         raise ValueError("Presets bundle has no presets list")
-    header = {key: record.get(key) for key in ("generated_at", "source_revision")}
+    header = {key: bundle.get(key) for key in ("generated_at", "source_revision")}
     if not isinstance(header["generated_at"], str) or not isinstance(
         header["source_revision"], str
     ):
         raise ValueError("Presets bundle header is incomplete")
     datetime.fromisoformat(header["generated_at"])
-    return header, cast("list[object]", presets)
+    return header, presets

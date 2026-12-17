@@ -2,6 +2,7 @@
 
 lazy import io
 lazy import json
+lazy import socket
 lazy from collections.abc import Callable
 lazy from http.client import HTTPMessage
 lazy from pathlib import Path
@@ -237,6 +238,7 @@ def test_malformed_bulk_records_are_skipped_without_losing_valid_records(
         "valid.json": json.dumps(movie()).encode("utf-8"),
         "broken.json": b"{broken",
         "encoding.json": b"\xff",
+        "list.json": b"[]",
     }
     input_dir = root / "input"
     input_dir.mkdir()
@@ -252,16 +254,17 @@ def test_malformed_bulk_records_are_skipped_without_losing_valid_records(
                 input_dir=source_dir,
             )
             assert entry_count(result, "new") == 1
-            assert len(result["errors"]) == 2
-            assert result["total_incoming"] == 3
+            assert len(result["errors"]) == 3
+            assert result["total_incoming"] == 4
             assert any("broken.json" in e for e in result["errors"])
             assert any("encoding.json" in e for e in result["errors"])
+            assert any("list.json" in e for e in result["errors"])
             assert not list((root / "data").rglob("*.json"))
     result = apply_changes(
         root, import_bulk_export(overture_dir=root, archive_path=archive)
     )
     assert entry_count(result, "new") == 1
-    assert len(result["errors"]) == 2
+    assert len(result["errors"]) == 3
     assert (root / "data/movies/tmdb-1.json").exists()
 
 
@@ -382,6 +385,45 @@ def test_attachment_redirect_rejects_untrusted_host_before_request() -> None:
             HTTPMessage(),
             "https://127.0.0.1/private",
         )
+
+
+@patch.object(
+    socket,
+    "getaddrinfo",
+    MagicMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+)
+def test_attachment_redirect_follows_githubs_storage() -> None:
+    target = "https://objects.githubusercontent.com/export.zip"
+    followed = automation.AttachmentRedirectHandler().redirect_request(
+        Request("https://github.com/user-attachments/assets/a"),
+        io.BytesIO(),
+        302,
+        "Found",
+        HTTPMessage(),
+        target,
+    )
+    assert followed is not None
+    assert followed.full_url == target
+
+
+@patch.object(automation, "public_https_destination", MagicMock())
+@patch.object(automation, "build_opener")
+def test_an_attachment_within_its_limit_is_read_whole(
+    opener: MagicMock, archive: Path
+) -> None:
+    response = opener.return_value.open.return_value.__enter__.return_value
+    response.read.side_effect = [b"a" * 6, b"b" * 4, b""]
+    automation.download_archive(
+        "https://github.com/user-attachments/assets/abc-123", archive
+    )
+    assert archive.read_bytes() == b"aaaaaabbbb"
+
+
+@patch.object(automation, "build_opener")
+def test_only_github_attachments_are_downloaded(opener: MagicMock) -> None:
+    with pytest.raises(ValueError, match="so GitHub hosts it"):
+        automation.download_attachment("https://evil.test/archive.zip", 10)
+    opener.assert_not_called()
 
 
 @patch.object(automation, "build_opener")
@@ -512,6 +554,44 @@ def test_evaluate_single_and_non_overlapping_changes_preserve_fingerprint(
     )
     plan3 = automation.evaluate_issue("AutoGitr/OvertureDB", update_issue, root)
     assert plan3.fingerprint != plan1.fingerprint
+
+
+@patch.object(automation, "check_art_url", MagicMock(return_value=(800, 1200)))
+def test_a_season_poster_below_the_recommended_resolution_is_flagged(
+    root: Path,
+) -> None:
+    path = root / "data/shows/tmdb-1.json"
+    path.parent.mkdir()
+    held = "https://image.tmdb.org/t/p/original/s1.jpg"
+    show = movie(
+        media_type="show",
+        title="Show",
+        seasons=[{"season_num": 1, "poster_url": held}],
+    )
+    path.write_text(json.dumps(show))
+    added = "https://image.tmdb.org/t/p/original/s2.jpg"
+    update = issue(
+        labels=[{"name": "show"}],
+        body=f"### Title\nShow\n### TMDB ID\n1\n### Season posters\n2={added}",
+    )
+    plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
+    assert plan.headline == "Update show: Show (2026) (#12)"
+    assert plan.preview_body.startswith("> [!WARNING]")
+    assert f"> - The poster {added} is 800x1200 is below" in plan.preview_body
+    assert held not in plan.preview_body.split("```diff")[0]
+
+
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
+def test_a_change_to_no_media_is_previewed_as_its_diff_alone(root: Path) -> None:
+    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
+    update = issue(
+        body=(
+            "### Title\nRenamed\n### TMDB ID\n1\n"
+            "### Reason for modification\nOfficial title"
+        )
+    )
+    plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
+    assert plan.preview_body.startswith("**Reason:** Official title\n\n```diff\n")
 
 
 def test_evaluate_single_remove_entry(root: Path) -> None:
@@ -687,6 +767,16 @@ def test_preview_issue_handles_ready_satisfied_and_error_states(
     automation.preview_issue("AutoGitr/OvertureDB", valid_issue, root)
     assert "**Already satisfied**" in api.call_args.args[1]["body"]
 
+    # A preview longer than an error comment takes is cut at a line, if one is near
+    for message, kept in (("x" * 6000, 5000), ("x" * 4000 + "\n" + "y" * 2000, 4000)):
+        with patch.object(
+            automation, "evaluate_issue", side_effect=ValueError(message)
+        ):
+            automation.preview_issue("AutoGitr/OvertureDB", valid_issue, root)
+        posted = api.call_args.args[1]["body"]
+        assert posted.endswith("x\n\n... (error message truncated)")
+        assert posted.count("x") == kept
+
     # Invalid issue form
     bad_issue = issue(body="### Title\nOnly title")
     automation.preview_issue("AutoGitr/OvertureDB", bad_issue, root)
@@ -771,6 +861,78 @@ def test_approve_and_reject_issue(
         "repos/AutoGitr/OvertureDB/issues/12",
         {"state": "closed", "state_reason": "not_planned"},
     )
+
+
+@patch.object(automation.github, "pages")
+@patch.object(automation.github, "api")
+def test_an_unchanged_comment_is_not_posted_again(
+    api: MagicMock, pages: MagicMock
+) -> None:
+    body = f"{automation.MARKER}\npreview"
+    posted = {"id": 9, "user": {"login": automation.github.BOT_LOGIN}, "body": body}
+    pages.return_value = [comment(body), posted]
+    assert automation.upsert_comment("owner/repo", 12, body) is posted
+    api.assert_not_called()
+
+
+@patch.object(automation.github, "api")
+def test_a_modification_is_labelled_an_edit_once(api: MagicMock) -> None:
+    automation.sync_edit_label("owner/repo", issue(), is_modification=True)
+    api.assert_called_once_with(
+        "repos/owner/repo/issues/12/labels", {"labels": ["edit"]}
+    )
+    api.reset_mock()
+    edit = issue(labels=[{"name": "movie"}, {"name": "edit"}])
+    automation.sync_edit_label("owner/repo", edit, is_modification=True)
+    api.assert_not_called()
+
+
+@patch.object(automation, "approval_is_current", MagicMock(return_value=False))
+@patch.object(automation, "find_preview_comment", MagicMock(return_value=None))
+@patch.object(automation, "upsert_comment")
+@patch.object(automation, "evaluate_issue")
+@patch.object(automation.github, "api")
+def test_an_approval_that_cannot_apply_leaves_the_issue_open(
+    api: MagicMock, evaluate: MagicMock, upsert: MagicMock, root: Path
+) -> None:
+    # A withdrawn approval does not close an issue that is already satisfied.
+    evaluate.side_effect = automation.NoChangesError("Already there")
+    assert automation.approved_plan("owner/repo", issue(), {}, root) is None
+    upsert.assert_not_called()
+    evaluate.side_effect = ValueError("The poster is gone")
+    assert automation.approved_plan("owner/repo", issue(), {}, root) is None
+    body = upsert.call_args.args[2]
+    assert "**Needs attention**\n\nThe poster is gone" in body
+    api.assert_not_called()
+
+
+@patch.object(automation, "preview_issue")
+@patch.object(automation.github, "api")
+def test_events_without_an_open_contribution_do_nothing(
+    api: MagicMock,
+    preview: MagicMock,
+    subtests: pytest.Subtests,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    event_path = tmp_path / "event.json"
+    event_path.write_text(json.dumps({"issue": {"number": 12}}))
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "AutoGitr/OvertureDB")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_path))
+    for event, requested, live in (
+        ("workflow_dispatch", " ", issue()),
+        ("workflow_dispatch", "12", issue(state="closed")),
+        ("issues", "", issue(state="closed")),
+        ("issues", "", issue(labels=[])),
+        ("milestone", "", issue()),
+    ):
+        with subtests.test(event=event, requested=requested, issue=live):
+            monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+            monkeypatch.setenv("INPUT_ISSUE", requested)
+            api.return_value = live
+            automation.main()
+            preview.assert_not_called()
 
 
 @patch.object(automation, "approve_issue")

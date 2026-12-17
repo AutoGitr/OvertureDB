@@ -124,6 +124,11 @@ def test_parse_invalid_fields() -> None:
         parse_issue_form(body_bad_yt, ["movie"])
     assert "Invalid YouTube theme ID or URL" in str(ctx.value)
 
+    with pytest.raises(ValueError, match="Missing Title field"):
+        parse_issue_form("### TMDB ID\n\n1", ["movie"])
+    with pytest.raises(ValueError, match="four-digit release year"):
+        parse_issue_form("### Title\n\nMovie\n\n### Year\n\n'99", ["movie"])
+
 
 def test_entry_path_names_movies_and_shows_by_tmdb_first(data_dir: Path) -> None:
     ids = {"tmdb_id": 100, "tvdb_id": 200, "imdb_id": "tt123"}
@@ -614,6 +619,9 @@ _No response_
 """
     parsed = parse_issue_form(body, ["movie"])
     assert parsed.remove
+    unknown = parse_issue_form(body.replace("\n1\n", "\n2\n"), ["movie"])
+    with pytest.raises(ValueError, match="identifiers of an existing entry"):
+        process_contribution(unknown, tmp_path)
     with pytest.raises(ValueError, match="needs a reason"):
         process_contribution(parsed, tmp_path)
     parsed = parse_issue_form(
@@ -1141,6 +1149,17 @@ Show
         parse_issue_form(bad_format_body, ["show"])
     assert "must use format season_num=url" in str(ctx.value)
 
+    # An empty bullet is skipped; a season needs a number and a link
+    show = "### Title\nShow\n### TVDB ID\n123\n### Season posters\n"
+    poster = "https://image.tmdb.org/t/p/original/a.jpg"
+    assert parse_issue_form(f"{show}-\n1={poster}", ["show"]).seasons == [
+        {"season_num": 1, "poster_url": poster}
+    ]
+    with pytest.raises(ValueError, match="Invalid season number 'one'"):
+        parse_issue_form(f"{show}one={poster}", ["show"])
+    with pytest.raises(ValueError, match="Missing or invalid artwork URL"):
+        parse_issue_form(f"{show}1=", ["show"])
+
     # Season posters on movie
     movie_with_seasons = (
         "### Title\nMovie\n### TMDB ID\n123\n"
@@ -1460,6 +1479,22 @@ def test_no_theme_flags_the_entry_and_a_later_theme_clears_it(
     entry = json.loads(path.read_text())
     assert "no_theme" not in entry
     assert entry["youtube_id_overturedb"] == "abc123abc12"
+
+
+def test_flagging_no_theme_over_a_theme_needs_a_reason(
+    tmp_path: Path, data_dir: Path
+) -> None:
+    entry = new_entry("movie", "Movie", tmdb_id=1, youtube_id_overturedb="abc123abc12")
+    (data_dir / "movies/tmdb-1.json").write_text(json.dumps(entry))
+    body = _no_theme_body()
+    unexplained = parse_issue_form(
+        body.replace("Checked the film.", EMPTY_REASON), ["movie"]
+    )
+    with pytest.raises(ValueError, match="needs a reason"):
+        process_contribution(unexplained, tmp_path)
+    result = process_contribution(parse_issue_form(body, ["movie"]), tmp_path)
+    assert result["is_modification"]
+    assert result["entry"]["youtube_id_overturedb"] is None
 
 
 def test_a_theme_and_no_theme_together_are_refused() -> None:

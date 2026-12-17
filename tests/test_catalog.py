@@ -452,6 +452,30 @@ def test_destination_and_redirects_require_public_allowlisted_https(
         catalog.check_art_destination("https://image.tmdb.org/t/p/original/a.jpg")
 
 
+@patch.object(
+    socket,
+    "getaddrinfo",
+    MagicMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
+)
+def test_a_redirect_to_public_catalog_art_is_followed() -> None:
+    target = "https://image.tmdb.org/t/p/original/b.jpg"
+    followed = catalog.ArtRedirectHandler().redirect_request(
+        Request("https://image.tmdb.org/t/p/original/a.jpg"),
+        io.BytesIO(),
+        302,
+        "Found",
+        HTTPMessage(),
+        target,
+    )
+    assert followed is not None
+    assert followed.full_url == target
+
+
+def test_a_malformed_destination_is_refused_before_it_resolves() -> None:
+    with pytest.raises(ValueError, match="URL is malformed"):
+        catalog.public_https_destination("https://example.com:port/a.jpg")
+
+
 @patch.object(catalog, "check_art_destination")
 @patch.object(catalog, "build_opener")
 def test_image_probe_reads_only_the_header_and_checks_content(
@@ -503,6 +527,10 @@ def test_image_size_reads_png_and_jpeg_headers(subtests: pytest.Subtests) -> Non
     assert catalog.image_size(jpeg(2000, 3000)) == (2000, 3000)
     progressive = jpeg(10, 20).replace(b"\xff\xc0", b"\xff\xc2")
     assert catalog.image_size(progressive) == (10, 20)
+    # A marker may follow fill bytes, or one that has no length.
+    for extra in (b"\xff", b"\xff\x01"):
+        padded = jpeg(10, 20).replace(b"\xff\xc0", extra + b"\xff\xc0")
+        assert catalog.image_size(padded) == (10, 20)
     for data in (
         png(1, 1)[:20],
         png(0, 100),
@@ -510,6 +538,7 @@ def test_image_size_reads_png_and_jpeg_headers(subtests: pytest.Subtests) -> Non
         jpeg(0, 100),
         b"\xff\xd8\xff\xda" + b"\x00" * 20,
         b"\xff\xd8\xff\xe0\x00\x01" + b"\x00" * 20,
+        b"\xff\xd8\x00" + b"\x00" * 20,
         b"GIF89a",
         b"",
     ):
@@ -542,6 +571,9 @@ def test_parse_retry_after() -> None:
     assert catalog.parse_retry_after("10") == pytest.approx(10.0)
     assert catalog.parse_retry_after(None, default=3.0) == pytest.approx(3.0)
     assert catalog.parse_retry_after("invalid", default=2.5) == pytest.approx(2.5)
+    assert catalog.parse_retry_after("Wed, 01 Jan 2020 00:00:00 GMT") == pytest.approx(
+        0.5
+    )
 
 
 @patch.object(catalog, "time")
@@ -620,6 +652,44 @@ def test_an_added_tmdb_id_moves_an_entry_to_its_tmdb_file(tmp_path: Path) -> Non
     )
 
 
+def test_an_entry_cannot_move_to_another_entrys_file(root: Path) -> None:
+    second = root / "data/movies/imdb-tt1.json"
+    renamed = movie(tmdb_id=None, imdb_id="tt1")
+    second.write_text(json.dumps(renamed))
+    index = catalog.EntryIndex.load(root)
+    with pytest.raises(ValueError, match=r"tmdb-1\.json already exists"):
+        index.update(second, {**renamed, "tmdb_id": 1})
+    assert index.entries[second] == renamed
+
+
+def test_entries_must_be_regular_files(root: Path, entry: Path) -> None:
+    (root / "data/movies/tmdb-2.json").symlink_to(entry)
+    with pytest.raises(ValueError, match="must be a regular local file"):
+        catalog.entry_files(root)
+
+
+def test_publication_needs_the_third_party_notices(root: Path) -> None:
+    (root / "licenses/THIRD_PARTY_NOTICES.md").unlink()
+    with pytest.raises(ValueError, match="notices are required"):
+        build(root, "public")
+    assert not (root / "public").exists()
+
+
+@patch.object(catalog, "check_art_url")
+@patch.object(catalog, "preset_files", MagicMock(return_value=[]))
+@patch.object(catalog, "entry_files")
+def test_cli_validates_the_whole_catalog_by_default(
+    entries: MagicMock, art: MagicMock, entry: Path
+) -> None:
+    entries.return_value = [(entry, movie())]
+    with patch("sys.argv", ["catalog.py", "validate"]):
+        assert catalog.main() == 0
+    art.assert_not_called()
+    with patch("sys.argv", ["catalog.py", "validate", "--check-urls"]):
+        assert catalog.main() == 0
+    art.assert_called_once_with(movie()["poster_url"])
+
+
 def test_merge_ids_adds_missing_identifiers_only() -> None:
     entry = catalog.new_entry("movie", "Alien", tmdb_id=348)
     added = catalog.merge_ids(entry, {"tmdb_id": 348, "imdb_id": "tt0078748"})
@@ -678,6 +748,8 @@ def test_extract_youtube_id(subtests: pytest.Subtests) -> None:
         "https://vimeo.com/123456",
         "https://youtube.com/watch",
         "https://youtube.com/watch?v=short",
+        "https://youtube.com/embed/short",
+        "https://youtube.com/@channel",
         "https://youtube.com/watch?v=4xdyx5NVUhI%0A",
         "https://[malformed/watch?v=4xdyx5NVUhI",
     ]

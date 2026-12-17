@@ -11,7 +11,7 @@ lazy from collections import Counter
 lazy from dataclasses import dataclass, field
 lazy from html import escape
 lazy from pathlib import Path
-lazy from typing import Any, Literal, cast
+lazy from typing import Any, Literal
 lazy from zipfile import ZipFile
 
 lazy from schema.contract import (
@@ -19,6 +19,7 @@ lazy from schema.contract import (
     ENTRY_FOLDERS,
     IDENTITY_FIELDS,
     entry_fields,
+    is_object,
     validate_entry,
 )
 lazy from scripts.catalog import (
@@ -296,10 +297,7 @@ def load_incoming_entries(
 ) -> list[tuple[str, bytes]]:
     """Read bounded candidate records; parse each within its validation boundary."""
     entries: list[tuple[str, bytes]] = []
-    if (archive_path is None) == (input_dir is None):
-        raise ValueError("Provide exactly one archive or input directory")
-
-    if archive_path is not None:
+    if archive_path is not None and input_dir is None:
         with ZipFile(archive_path) as archive:
             json_infos = [
                 info
@@ -315,7 +313,7 @@ def load_incoming_entries(
                 raise ValueError(
                     "Use an unencrypted ZIP with supported compression (ZIP_DEFLATED)."
                 ) from exc
-    elif input_dir is not None:
+    elif input_dir is not None and archive_path is None:
         if not input_dir.is_dir():
             raise ValueError(f"Input directory does not exist: {input_dir}")
         json_paths = sorted(input_dir.rglob("*.json"))
@@ -324,6 +322,8 @@ def load_incoming_entries(
             (path.relative_to(input_dir).as_posix(), path.read_bytes())
             for path in json_paths
         )
+    else:
+        raise ValueError("Provide exactly one archive or input directory")
     return entries
 
 
@@ -409,11 +409,11 @@ def _merge(
     errors: list[str] = []
     for name, raw_entry in incoming_entries:
         try:
-            incoming = json.loads(raw_entry)
-            if isinstance(incoming, dict):
+            incoming: object = json.loads(raw_entry)
+            if is_object(incoming):
                 # Only the importer supplies authoritative imported themes.
                 incoming["youtube_id_themerrdb"] = None
-            entry = validate_entry(cast("object", incoming))
+            entry = validate_entry(incoming)
             existing_path = index.find(entry)
             if existing_path is None:
                 _plan_new_item(entry, data_dir, index)

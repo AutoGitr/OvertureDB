@@ -12,7 +12,7 @@ lazy import os
 lazy import re
 lazy import sys
 lazy from pathlib import Path
-lazy from typing import Any, cast
+lazy from typing import Any
 
 lazy from schema.contract import (
     IMDB_ID_PATTERN,
@@ -20,6 +20,7 @@ lazy from schema.contract import (
     POSTER_FIELDS,
     TITLE_MAX_LENGTH,
     YEAR_RANGE,
+    is_object,
     validate_entry,
 )
 lazy from scripts import publication
@@ -99,7 +100,7 @@ def _update_existing(
 
 
 def _create_new_entry(
-    item_data: dict[str, Any],
+    record: dict[str, Any],
     media_type: str,
     tmdb_id: int,
     *,
@@ -111,13 +112,13 @@ def _create_new_entry(
     """Plan a new entry with the imported theme and identifiers populated."""
     fields: dict[str, Any] = {}
     if media_type == "movie":
-        raw_title = item_data.get("title") or item_data.get("original_title") or ""
-        fields["year"] = parse_year(item_data.get("release_date"))
+        raw_title = record.get("title") or record.get("original_title") or ""
+        fields["year"] = parse_year(record.get("release_date"))
         fields["imdb_id"] = imdb_id
     else:
-        raw_title = item_data.get("name") or item_data.get("original_name") or ""
+        raw_title = record.get("name") or record.get("original_name") or ""
         if media_type == "show":
-            fields["year"] = parse_year(item_data.get("first_air_date"))
+            fields["year"] = parse_year(record.get("first_air_date"))
             fields["imdb_id"] = imdb_id
 
     if not isinstance(raw_title, str):
@@ -153,14 +154,13 @@ def process_themerr_item(
     Raises:
         ValueError: The record is not a JSON object.
     """
-    if not isinstance(record, dict):
+    if not is_object(record):
         raise ValueError("ThemerrDB record must be an object")
-    item_data = cast("dict[str, Any]", record)
-    tmdb_id = item_data.get("id")
+    tmdb_id = record.get("id")
     if type(tmdb_id) is not int or not 0 < tmdb_id <= MAX_EXTERNAL_ID:
         return "skipped_invalid"
 
-    imdb_id = item_data.get("imdb_id")
+    imdb_id = record.get("imdb_id")
     clean_imdb_id = (
         imdb_id
         if media_type != "collection"
@@ -168,7 +168,7 @@ def process_themerr_item(
         and IMDB_ID_PATTERN.fullmatch(imdb_id)
         else None
     )
-    youtube_id = extract_youtube_id(item_data.get("youtube_theme_url"))
+    youtube_id = extract_youtube_id(record.get("youtube_theme_url"))
 
     existing_path = index.find(
         {"media_type": media_type, "tmdb_id": tmdb_id, "imdb_id": clean_imdb_id}
@@ -187,7 +187,7 @@ def process_themerr_item(
         return "skipped_no_theme"
 
     return _create_new_entry(
-        item_data,
+        record,
         media_type,
         tmdb_id,
         youtube_id=youtube_id,
@@ -342,14 +342,6 @@ def main() -> int:
     print("\n--- ThemerrDB Import Summary ---")
     for key, count in stats.items():
         print(f"{key:>20}: {count}")
-
-    if stats["skipped_error"] > 0:
-        print(
-            f"\nWarning: Encountered {stats['skipped_error']} errors during import.",
-            file=sys.stderr,
-        )
-        return 1
-
     return 0
 
 

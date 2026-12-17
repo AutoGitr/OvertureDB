@@ -16,8 +16,10 @@ bash scripts/pre-commit-check.sh            # Git Bash on Windows
 git config core.hooksPath .githooks         # run it on every commit
 ```
 
-It checks the lockfile, Ruff, strict Pyright, pytest with branch coverage,
-workflow invariants and every entry. After changing dependencies, also run
+It checks the lockfile, Ruff, strict Pyright, pytest, workflow invariants and
+every entry. Every statement and branch of `schema/` and `scripts/` is covered
+by a test, and the gate fails below 100%; remove code that no input can reach
+instead of excluding it. After changing dependencies, also run
 `uv audit --locked --preview-features audit-command`, which CI runs on pull
 requests and weekly.
 
@@ -47,7 +49,9 @@ workflows push.
 
 Everything passes strict Pyright, and unused suppressions fail. Tests allow
 `S101` (pytest assertions) and CLI entry points `T201` (printing is their
-interface). Each remaining inline exception says why at its call site.
+interface). Parsed JSON is narrowed with `is_object` and `is_array` from
+`schema/contract.py`, and Ruff refuses `typing.cast`. Each remaining inline
+exception says why at its call site.
 
 ## Shared schema
 

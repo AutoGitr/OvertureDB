@@ -6,7 +6,7 @@ lazy import re
 lazy from collections.abc import Callable
 lazy from dataclasses import dataclass, field
 lazy from pathlib import Path
-lazy from typing import Any, cast
+lazy from typing import Any
 
 lazy from PIL import Image
 
@@ -16,6 +16,7 @@ lazy from schema.contract import (
     PRESET_SCHEMA,
     art_source,
     canonical_art_url,
+    is_object,
     preset_art_urls,
     preset_image_path,
     preset_image_url,
@@ -104,9 +105,9 @@ def _file(raw: str, download: Download) -> dict[str, Any]:
         value = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ValueError(f"The preset file is not JSON: {exc.msg}") from exc
-    if not isinstance(value, dict):
+    if not is_object(value):
         raise ValueError("The preset file is not an export from Overture.")
-    return cast("dict[str, Any]", value)
+    return value
 
 
 def _identifier(body: str, root: Path) -> tuple[str, bool]:

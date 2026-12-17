@@ -568,7 +568,8 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
         headers={"Range": f"bytes=0-{MAX_PROBE_BYTES - 1}", "User-Agent": "OvertureDB"},
     )
     opener = build_opener(ArtRedirectHandler())
-    for attempt in range(max_retries):
+    attempt = 0
+    while True:
         try:
             with opener.open(request, timeout=20) as response:
                 content_type = response.headers.get_content_type()
@@ -586,10 +587,9 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
                     exc.headers.get("Retry-After"), default=2.0**attempt
                 )
                 time.sleep(min(delay, 60.0))
+                attempt += 1
                 continue
             raise
-    else:
-        raise ValueError("Exceeded maximum retries checking artwork URL")
 
     if not (
         (

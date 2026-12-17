@@ -254,9 +254,7 @@ def _digest(value: Any) -> str:
     ).hexdigest()
 
 
-def _flat_fields(entry: dict[str, Any] | None) -> dict[str, Any]:
-    if not entry:
-        return {}
+def _flat_fields(entry: dict[str, Any]) -> dict[str, Any]:
     flat = {key: value for key, value in entry.items() if key != "seasons"}
     for season in entry.get("seasons", []):
         flat[f"seasons/{season['season_num']}"] = season

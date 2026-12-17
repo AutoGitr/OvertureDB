@@ -132,3 +132,17 @@ def test_bot_paths_cover_every_entry_folder() -> None:
         github.validate_bot_path(path)
     with pytest.raises(ValueError, match="only modify catalog entries"):
         github.validate_bot_path("data/people/tmdb-1.json")
+
+
+def test_a_missing_executable_is_named() -> None:
+    with pytest.raises(OSError, match="no-such-tool is required"):
+        github.run("no-such-tool")
+
+
+def test_a_failed_command_reports_what_it_printed(subtests: pytest.Subtests) -> None:
+    for script, message in (
+        ("echo out; echo err >&2; exit 1", "^out\nerr$"),
+        ("exit 1", "^bash command failed$"),
+    ):
+        with subtests.test(script=script), pytest.raises(RuntimeError, match=message):
+            github.run("bash", "-c", script)

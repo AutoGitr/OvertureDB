@@ -15,7 +15,9 @@ lazy from schema.contract import (
     entry_file_stem,
     entry_repo_path,
     parse_entry_file_stem,
+    preview_art_url,
     validate_entry,
+    validate_header,
 )
 lazy from tests.builders import collection, movie
 
@@ -284,3 +286,30 @@ def test_a_consistent_poster_is_a_collections_on_tmdb_or_theposterdb() -> None:
         validate_entry(
             collection(poster_url="https://image.tmdb.org/t/p/original/a.jpg")
         )
+
+
+def test_previews_are_the_smaller_rendition_a_source_serves(
+    subtests: pytest.Subtests,
+) -> None:
+    for url, preview in (
+        (TMDB, TMDB.replace("original", "w342")),
+        (TMDB.replace("original", "w92"), TMDB.replace("original", "w342")),
+        (FANART, FANART.replace("/fanart/", "/preview/")),
+        (TVDB, TVDB.replace(".jpg", "_t.jpg")),
+        (TPDB, None),
+        ("https://example.com/poster.jpg", None),
+        ("https://[::1/poster.jpg", None),
+    ):
+        with subtests.test(url=url):
+            assert preview_art_url(url, size="w342") == preview
+    with pytest.raises(ValueError, match="must point at an image"):
+        preview_art_url("https://image.tmdb.org/t/p/w342/logo.svg", size="w342")
+
+
+def test_a_malformed_link_has_no_art_source() -> None:
+    assert art_source("https://[::1/poster.jpg") is None
+
+
+def test_a_catalog_header_is_an_object() -> None:
+    with pytest.raises(ValueError, match="Payload is not a"):
+        validate_header([])

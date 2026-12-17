@@ -12,7 +12,7 @@ lazy import sys
 lazy from datetime import UTC, datetime
 lazy from http import HTTPStatus
 lazy from pathlib import Path
-lazy from typing import Any, NamedTuple, TypedDict, cast
+lazy from typing import Any, NamedTuple, TypedDict
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import urlencode
 
@@ -279,7 +279,7 @@ def main() -> int:
         # A record that lacks a field is checked again instead of being read.
         initial: State = {
             "entries": {
-                path: cast("EntryState", record)
+                path: record
                 for path, record in saved.get("entries", {}).items()
                 if set(record) == fields
             }
@@ -296,7 +296,7 @@ def main() -> int:
         if state != initial:
             save_state(
                 STATE_BRANCH,
-                cast("dict[str, Any]", state),
+                state,
                 parent,
                 f"Health check {now.date().isoformat()}",
             )

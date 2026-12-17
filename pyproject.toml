@@ -41,9 +41,7 @@ branch = true
 show_missing = true
 skip_covered = false
 precision = 1
-fail_under = 90
-# Protocol and overload bodies are signatures only.
-exclude_also = ['^\s*\.\.\.\s*$']
+fail_under = 100
 
 [tool.pyright]
 include = ["scripts", "schema", "tests"]
@@ -226,6 +224,9 @@ ban-relative-imports = "all"
 # Every module-level import is deferred to first use (PEP 810), which also makes
 # TYPE_CHECKING blocks unnecessary: an import used only in annotations never loads.
 require-lazy = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.cast".msg = "Check the value with a guard such as is_object, or annotate it."
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12

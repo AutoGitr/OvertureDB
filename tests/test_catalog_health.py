@@ -153,6 +153,21 @@ def test_broken_artwork_is_a_problem_and_low_resolution_a_warning(
                     assert expected in found[0]
 
 
+@patch.object(health, "theme_problem")
+@patch.object(health, "check_art_url", MagicMock(return_value=None))
+def test_each_theme_an_entry_holds_is_checked(theme_problem: MagicMock) -> None:
+    entry = movie(youtube_id_overturedb="4xdyx5NVUhI")
+    theme_problem.return_value = None
+    assert health.entry_findings(entry) == health.Findings([], [])
+    theme_problem.assert_called_once_with("4xdyx5NVUhI")
+    theme_problem.return_value = "removed"
+    entry["youtube_id_themerrdb"] = "AB96CvvLZKc"
+    assert health.entry_findings(entry).problems == [
+        "youtube_id_overturedb 4xdyx5NVUhI: removed",
+        "youtube_id_themerrdb AB96CvvLZKc: removed",
+    ]
+
+
 @patch.object(health, "check_art_url")
 def test_rate_limits_and_outages_are_retried_later(
     probe: MagicMock, subtests: pytest.Subtests
@@ -174,9 +189,10 @@ def test_theme_availability_uses_oembed(urlopen: MagicMock) -> None:
     for code, expected in ((404, "removed"), (401, "private or not embeddable")):
         urlopen.side_effect = http_error(code)
         assert catalog.theme_problem("4xdyx5NVUhI") == expected
-    urlopen.side_effect = http_error(500)
-    with pytest.raises(catalog.TransientError):
-        catalog.theme_problem("4xdyx5NVUhI")
+    for error in (http_error(500), TimeoutError("slow")):
+        urlopen.side_effect = error
+        with pytest.raises(catalog.TransientError):
+            catalog.theme_problem("4xdyx5NVUhI")
 
 
 @patch.object(catalog, "urlopen")

@@ -466,6 +466,70 @@ def test_failed_commit_preserves_local_catalog_for_retry(
     assert not list(checkout.movies.glob("*.json"))
 
 
+def test_cli_prints_and_writes_the_import_counts(
+    checkout: Checkout,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    output = checkout.root / "import.json"
+    arguments = ["import_themerrdb.py", "--themerr-dir", str(checkout.upstream)]
+    result = ({"added": 2, "updated": 1}, ["Alien"])
+    with patch.object(importer, "import_themerrdb", return_value=result) as imported:
+        monkeypatch.setattr("sys.argv", arguments)
+        assert importer.main() == 0
+        assert "added: 2" in capsys.readouterr().out
+        assert not output.exists()
+        monkeypatch.setattr("sys.argv", [*arguments, "--output", str(output)])
+        assert importer.main() == 0
+    assert imported.call_args.kwargs["themerr_dir"] == checkout.upstream
+    assert json.loads(output.read_text()) == {
+        "added": 2,
+        "updated": 1,
+        "lost_themes": ["Alien"],
+    }
+
+
+def test_an_import_with_unreadable_records_publishes_nothing(
+    checkout: Checkout, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    checkout.write_upstream()
+    (checkout.upstream_movies / "bad.json").write_text("[]")
+    with patch.object(importer.publication, "publish") as publish:
+        importer.import_themerrdb(checkout.upstream, checkout.root)
+    with pytest.raises(ValueError, match="contains errors; nothing was published"):
+        publish.call_args.args[2](checkout.root)
+
+
+def test_a_new_entry_needs_a_usable_title(checkout: Checkout) -> None:
+    for title in (["not", "text"], "   ", None):
+        checkout.write_upstream(title=title)
+        assert checkout.plan()[0]["skipped_invalid"] == 1
+    checkout.write_upstream(title="x" * 250)
+    _, _, changes = checkout.plan()
+    created = json.loads(changes["additions"]["data/movies/tmdb-1.json"])
+    assert created["title"] == "x" * 200
+
+
+def test_an_entry_written_since_indexing_is_not_overwritten(
+    checkout: Checkout,
+) -> None:
+    index = EntryIndex.load(checkout.root)
+    checkout.write_existing()
+    with pytest.raises(ValueError, match="Refusing to overwrite unmatched entry"):
+        importer.process_themerr_item(UPSTREAM_RECORD, "movie", index, checkout.data)
+
+
+def test_a_removed_theme_clears_without_an_upstream_imdb_id(
+    checkout: Checkout,
+) -> None:
+    path = checkout.write_existing(youtube_id_themerrdb="4xdyx5NVUhI")
+    checkout.write_upstream(youtube_theme_url=None)
+    assert checkout.run_import()["updated"] == 1
+    saved = json.loads(path.read_text())
+    assert (saved["youtube_id_themerrdb"], saved["imdb_id"]) == (None, None)
+
+
 def test_collections_are_imported_by_tmdb_collection_id(checkout: Checkout) -> None:
     (checkout.upstream_collections / "10.json").write_text(
         json.dumps(

@@ -9,6 +9,11 @@
 
 _Artwork, collection & theme catalog for [Overture](https://github.com/AutoGitr/Overture)_
 
+[![Checks](https://img.shields.io/github/actions/workflow/status/AutoGitr/OvertureDB/contribution-guard.yml?branch=main&label=Checks)](https://github.com/AutoGitr/OvertureDB/actions/workflows/contribution-guard.yml)
+[![Daily update](https://img.shields.io/github/actions/workflow/status/AutoGitr/OvertureDB/import-themerrdb.yml?branch=main&label=Daily%20update)](https://github.com/AutoGitr/OvertureDB/actions/workflows/import-themerrdb.yml)
+[![Coverage](https://img.shields.io/badge/Coverage-100%25-2ea44f)](https://github.com/AutoGitr/OvertureDB/actions/workflows/contribution-guard.yml)
+[![License](https://img.shields.io/badge/License-BSD--3--Clause-337ab7)](https://github.com/AutoGitr/OvertureDB/blob/main/LICENSE)
+
 **[Read the documentation](https://autogitr.github.io/Overture/overturedb)** to use the catalog and contribute to it.
 
 </div>

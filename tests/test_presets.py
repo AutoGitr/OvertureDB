@@ -6,7 +6,7 @@ lazy import io
 lazy import json
 lazy import shutil
 lazy from pathlib import Path
-lazy from typing import Any, cast
+lazy from typing import Any
 lazy from unittest.mock import MagicMock, patch
 
 lazy import pytest
@@ -21,6 +21,7 @@ lazy from schema.contract import (
     art_source,
     canonical_art_url,
     catalog_art_url,
+    is_array,
     preset_image_path,
     preset_image_url,
     preset_requires,
@@ -73,6 +74,18 @@ def test_presets_name_what_they_need() -> None:
     assert preset_requires(franchises) == ["tmdb"]
 
 
+def test_a_group_without_a_set_needs_nothing_and_a_sets_criteria_count() -> None:
+    assert preset_requires({"groups": [{"name": "Holidays"}]}) == []
+    criteria = preset()["collections"][0]["criteria"]["movie"]
+    value = _with(preset(), "groups.0.generator.criteria", criteria)
+    value = _with(value, "groups.0.generator.smart", False)
+    value = _with(value, "collections", [])
+    assert preset_requires(value) == ["tmdb"]
+    folder = _with(value, "groups.0.generator.criteria.conditions.0.field", "folder")
+    with pytest.raises(ValueError, match=r"groups\.0\.generator\.criteria: folder"):
+        validate_preset(folder, published=False)
+
+
 def test_overturedb_art_is_preset_art_only(subtests: pytest.Subtests) -> None:
     assert art_source(POSTER) == "overturedb"
     assert canonical_art_url(POSTER) == POSTER
@@ -95,10 +108,8 @@ def _with(value: dict[str, Any], path: str, item: Any) -> dict[str, Any]:
     *parents, last = path.split(".")
     target: Any = value
     for part in parents:
-        target = cast(
-            "Any", target[int(part)] if isinstance(target, list) else target[part]
-        )
-    if isinstance(target, list):
+        target = target[int(part)] if is_array(target) else target[part]
+    if is_array(target):
         target[int(last)] = item
     else:
         target[last] = item
@@ -180,6 +191,11 @@ def test_a_published_preset_describes_itself_and_links_preset_art(
         "add show": _with(preset(), "preset.media_types", ["movie"]),
         "artwork must come from": _with(
             preset(), art, {"poster": {"url": "https://example.com/poster.jpg"}}
+        ),
+        "must point at an image": _with(
+            preset(),
+            art,
+            {"poster": {"url": "https://image.tmdb.org/t/p/original/logo.svg"}},
         ),
         "canonical form": _with(
             preset(),
@@ -291,6 +307,27 @@ def test_preset_folders_hold_exactly_the_images_their_presets_link(
             if (moved := root / "data/presets/other.json").exists():
                 moved.rename(root / "data/presets/holidays.json")
             poster.write_bytes(original)
+
+
+def test_preset_folders_hold_no_art_other_sources_serve(root: Path) -> None:
+    path = root / "data/presets/holidays.json"
+    value = json.loads(path.read_text())
+    path.write_text(
+        json.dumps(_with(value, "collections.0.art.background", {"url": TMDB}))
+    )
+    assert [found for found, _ in catalog.preset_files(root)] == [path]
+
+
+def test_preset_images_are_named_in_lowercase_words_and_bounded(root: Path) -> None:
+    poster = root / "data/presets/holidays/christmas-poster.jpg"
+    with (
+        patch.object(catalog, "MAX_PRESET_IMAGE_BYTES", 10),
+        pytest.raises(ValueError, match=r"christmas-poster\.jpg is larger than 5 MB"),
+    ):
+        catalog.preset_image_problem(poster, "poster")
+    renamed = poster.rename(poster.with_name("Christmas_Poster.jpg"))
+    with pytest.raises(ValueError, match="in lowercase words"):
+        catalog.preset_image_problem(renamed, "poster")
 
 
 def test_preset_images_must_be_regular_files(root: Path) -> None:
@@ -482,6 +519,11 @@ def test_only_well_shaped_jpeg_and_png_images_are_kept(
     }.items():
         with subtests.test(message), pytest.raises(ValueError, match=message):
             reencode(data, "background")
+    with (
+        patch("scripts.preset_contribution.MAX_PRESET_IMAGE_BYTES", 10),
+        pytest.raises(ValueError, match="The poster is larger than 5 MB"),
+    ):
+        reencode(image(1000, 1500), "poster")
 
 
 def test_slugs_are_lowercase_words() -> None:
@@ -510,6 +552,30 @@ def test_a_preset_issue_previews_what_it_adds(check: MagicMock, tmp_path: Path) 
     check.return_value = (1000, 1000)
     with pytest.raises(ValueError, match="outside 1% of"):
         evaluate_issue("AutoGitr/OvertureDB", issue, tmp_path)
+
+
+@patch("scripts.automation.check_art_url")
+@patch("scripts.automation.download_attachment")
+def test_a_preset_issue_previews_its_attached_images(
+    download: MagicMock, check: MagicMock, tmp_path: Path
+) -> None:
+    download.return_value = image(1000, 1500)
+    body = form(
+        images=f"Christmas poster: ![poster]({ATTACHMENT})",
+        licence="- [X] I made the images",
+    )
+    issue = {
+        "number": 7,
+        "title": "[Preset]: Holidays",
+        "body": body,
+        "state": "open",
+        "labels": [{"name": "preset"}],
+    }
+    plan = evaluate_issue("AutoGitr/OvertureDB", issue, tmp_path)
+    # The image is not published yet, so the preview shows the attachment.
+    assert f"![collections.0.art.poster.url]({ATTACHMENT})" in plan.preview_body
+    assert "data/presets/holidays/christmas-poster.jpg" in plan.additions
+    check.assert_not_called()
 
 
 def test_bot_commits_carry_preset_files_and_images() -> None:

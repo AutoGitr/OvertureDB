@@ -174,7 +174,7 @@ def load_state(branch: str) -> tuple[dict[str, Any], str | None]:
 
 
 def save_state(
-    branch: str, state: dict[str, Any], parent: str | None, message: str
+    branch: str, state: Mapping[str, object], parent: str | None, message: str
 ) -> None:
     """Commit *state* to *branch* on top of *parent*, leaving the work tree alone."""
     # Text-mode stdin would turn newlines into CRLF on Windows.

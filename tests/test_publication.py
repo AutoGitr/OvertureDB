@@ -169,3 +169,16 @@ def test_repeated_main_movement_has_bounded_retries(checkout: Path) -> None:
             publication.publish("o/r", checkout, plan, lambda: True)
         assert checks.call_count == 3
         commits.assert_not_called()
+
+
+def test_candidate_rejects_a_symlink_out_of_its_checkout(
+    checkout: Path, tmp_path: Path
+) -> None:
+    outside = tmp_path / "outside.json"
+    outside.write_text("outside\n")
+    (checkout / "data/movies/tmdb-2.json").symlink_to(outside)
+    with pytest.raises(ValueError, match="must stay in its checkout"):
+        publication.validate_candidate(
+            checkout, {"data/movies/tmdb-2.json": "new\n"}, []
+        )
+    assert outside.read_text() == "outside\n"
