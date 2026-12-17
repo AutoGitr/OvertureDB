@@ -20,6 +20,8 @@ lazy from schema.contract import (
     POSTER_FIELDS,
     TITLE_MAX_LENGTH,
     YEAR_RANGE,
+    Entry,
+    MediaType,
     is_object,
     validate_entry,
 )
@@ -48,7 +50,7 @@ def parse_year(date_str: object) -> int | None:
     return None
 
 
-def _has_curated_fields(entry: dict[str, Any]) -> bool:
+def _has_curated_fields(entry: Entry) -> bool:
     """Return whether *entry* holds any OvertureDB-curated selection."""
     return bool(
         any(entry.get(field) for field in POSTER_FIELDS)
@@ -66,7 +68,7 @@ def _clear_removed_theme(
     existing = index.entries[existing_path]
     if existing["youtube_id_themerrdb"] is None:
         return "skipped_no_theme"
-    updated = {**existing, "youtube_id_themerrdb": None}
+    updated: Entry = {**existing, "youtube_id_themerrdb": None}
     if not _has_curated_fields(updated):
         index.remove(existing_path)
         return "removed"
@@ -86,7 +88,7 @@ def _update_existing(
 ) -> str:
     """Update the imported theme and fill a missing IMDb ID, keeping curated fields."""
     existing = index.entries[existing_path]
-    updated = {**existing, "youtube_id_themerrdb": youtube_id}
+    updated: Entry = {**existing, "youtube_id_themerrdb": youtube_id}
     if imdb_id and updated.get("imdb_id") is None and "imdb_id" in updated:
         updated["imdb_id"] = imdb_id
     if updated["youtube_id_overturedb"] == youtube_id:
@@ -110,7 +112,7 @@ def _create_new_entry(
     imdb_id: str | None = None,
 ) -> str:
     """Plan a new entry with the imported theme and identifiers populated."""
-    fields: dict[str, Any] = {}
+    fields: dict[str, object] = {}
     if media_type == "movie":
         raw_title = record.get("title") or record.get("original_title") or ""
         fields["year"] = parse_year(record.get("release_date"))
@@ -132,7 +134,6 @@ def _create_new_entry(
     entry = new_entry(
         media_type, title, tmdb_id=tmdb_id, youtube_id_themerrdb=youtube_id, **fields
     )
-    validate_entry(entry)
 
     target_path = entry_path(entry, data_dir)
     if target_path.exists():
@@ -145,7 +146,7 @@ def _create_new_entry(
 
 def process_themerr_item(
     record: object,
-    media_type: str,
+    media_type: MediaType,
     index: EntryIndex,
     data_dir: Path,
 ) -> str:
@@ -199,9 +200,7 @@ def process_themerr_item(
 
 def plan_import(
     themerr_dir: Path, overture_dir: Path, *, limit: int | None = None
-) -> tuple[
-    dict[str, int], list[str], dict[Path, dict[str, Any]], dict[Path, dict[str, Any]]
-]:
+) -> tuple[dict[str, int], list[str], dict[Path, Entry], dict[Path, Entry]]:
     """Plan applying ThemerrDB to the catalog, writing nothing.
 
     Returns:
@@ -213,7 +212,7 @@ def plan_import(
     """
     if limit is not None and limit <= 0:
         raise ValueError("Limit must be a positive integer")
-    targets = [
+    targets: list[tuple[MediaType, Path]] = [
         ("movie", themerr_dir / "movies" / "themoviedb"),
         ("show", themerr_dir / "tv_shows" / "themoviedb"),
         ("collection", themerr_dir / "movie_collections" / "themoviedb"),

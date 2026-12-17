@@ -2,11 +2,11 @@
 
 lazy from typing import Any
 
-lazy from schema.contract import PRESET_VERSION
+lazy from schema.contract import PRESET_VERSION, Entry, validate_entry
 lazy from scripts.import_bulk_export import Outcome
 
 
-def movie(**changes: Any) -> dict[str, Any]:
+def movie(**changes: object) -> dict[str, Any]:
     return {
         "media_type": "movie",
         "title": "A Movie",
@@ -22,7 +22,12 @@ def movie(**changes: Any) -> dict[str, Any]:
     }
 
 
-def collection(**changes: Any) -> dict[str, Any]:
+def movie_entry(**changes: object) -> Entry:
+    """A movie as the catalog reads one."""
+    return validate_entry(movie(**changes))
+
+
+def collection(**changes: object) -> dict[str, Any]:
     return {
         "media_type": "collection",
         "title": "A Collection",
@@ -43,7 +48,7 @@ POSTER = "https://autogitr.github.io/OvertureDB/presets/holidays/christmas-poste
 TMDB = "https://image.tmdb.org/t/p/original/zgZRJZvZn5cpsWAB0zMUdad3iZd.jpg"
 
 
-def preset(**changes: Any) -> dict[str, Any]:
+def preset(**changes: object) -> dict[str, Any]:
     value: dict[str, Any] = {
         "preset_version": PRESET_VERSION,
         "preset": {

@@ -1,7 +1,6 @@
 """Build, validate, and preview catalog contributions from GitHub issues."""
 
 lazy import difflib
-lazy import json
 lazy import re
 lazy from dataclasses import dataclass, field
 lazy from pathlib import Path
@@ -12,6 +11,8 @@ lazy from schema.contract import (
     COLLECTION_POSTER_FIELDS,
     IDENTITY_FIELDS,
     MAX_EXTERNAL_ID,
+    Entry,
+    SeasonEntry,
     catalog_art_url,
     entry_fields,
     validate_entry,
@@ -46,7 +47,7 @@ class ParsedContribution:
     imdb_id: str | None
     #: Artwork links by entry field.
     art: dict[str, str] = field(default_factory=dict[str, str])
-    seasons: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
+    seasons: list[SeasonEntry] = field(default_factory=list[SeasonEntry])
     youtube_id: str | None = None
     #: The title has no theme music.
     no_theme: bool = False
@@ -190,12 +191,12 @@ def _parse_external_ids(
     return tmdb_id, tvdb_id, imdb_id
 
 
-def _parse_seasons(body: str, media_type: str) -> list[dict[str, Any]]:
+def _parse_seasons(body: str, media_type: str) -> list[SeasonEntry]:
     seasons_raw = extract_field(body, "Season posters")
     if seasons_raw and media_type != "show":
         raise ValueError(f"Season posters cannot be added to a {media_type}.")
 
-    seasons: list[dict[str, Any]] = []
+    seasons: list[SeasonEntry] = []
     if seasons_raw and media_type == "show":
         seen_seasons: set[int] = set()
         for raw in seasons_raw.splitlines():
@@ -321,9 +322,9 @@ def reason_text(reason: str | None) -> str:
     return "" if text.lower() in {NO_RESPONSE.lower(), "none", "n/a"} else text
 
 
-def build_candidate_entry(parsed: ParsedContribution) -> dict[str, Any]:
+def build_candidate_entry(parsed: ParsedContribution) -> Entry:
     """Return the catalog entry a contribution would make."""
-    values: dict[str, Any] = {
+    values: dict[str, object] = {
         "year": parsed.year,
         "tmdb_id": parsed.tmdb_id,
         "tvdb_id": parsed.tvdb_id,
@@ -343,21 +344,23 @@ def build_candidate_entry(parsed: ParsedContribution) -> dict[str, Any]:
     return entry
 
 
-def _update_seasons(updated: dict[str, Any], seasons: list[dict[str, Any]]) -> None:
-    if not seasons:
-        return
-    seasons_before: list[dict[str, Any]] = updated.get("seasons", [])
-    exist_seasons = {s["season_num"]: dict(s) for s in seasons_before}
-    for s in seasons:
-        exist_seasons[s["season_num"]] = {
-            "season_num": s["season_num"],
-            "poster_url": s["poster_url"],
-        }
-    updated["seasons"] = [exist_seasons[num] for num in sorted(exist_seasons.keys())]
+def _merged_seasons(
+    held: list[SeasonEntry], given: list[SeasonEntry]
+) -> list[SeasonEntry]:
+    """The season posters *held* with those *given* in their place, by season."""
+    seasons = {season["season_num"]: season for season in (*held, *given)}
+    return [seasons[number] for number in sorted(seasons)]
+
+
+def _season_posters(entry: Entry) -> dict[int, str]:
+    return {
+        season["season_num"]: season["poster_url"]
+        for season in entry.get("seasons", [])
+    }
 
 
 def is_replacement(
-    existing: dict[str, Any],
+    existing: Entry,
     parsed: ParsedContribution,
 ) -> bool:
     """Check if the contribution replaces metadata, an identifier, artwork or theme."""
@@ -366,11 +369,11 @@ def is_replacement(
     if (
         existing.get("year") is not None
         and parsed.year is not None
-        and parsed.year != existing["year"]
+        and parsed.year != existing.get("year")
     ):
         return True
     for id_field in IDENTITY_FIELDS:
-        new = getattr(parsed, id_field)
+        new: object = getattr(parsed, id_field)
         current = existing.get(id_field)
         if current is not None and new is not None and new != current:
             return True
@@ -393,29 +396,21 @@ def is_replacement(
         return True
 
     if parsed.media_type == "show" and parsed.seasons:
-        seasons_before: list[dict[str, Any]] = existing.get("seasons", [])
-        exist_seasons = {
-            s["season_num"]: s.get("poster_url")
-            for s in seasons_before
-            if s.get("poster_url")
-        }
-        for s in parsed.seasons:
-            s_num = s.get("season_num")
-            s_poster = s.get("poster_url")
-            old_s_poster = exist_seasons.get(s_num)
-            if old_s_poster and s_poster and s_poster.strip() != old_s_poster.strip():
-                return True
+        held = _season_posters(existing)
+        return any(
+            held.get(season["season_num"], season["poster_url"]) != season["poster_url"]
+            for season in parsed.seasons
+        )
 
     return False
 
 
 def _update_entry(
-    existing_entry: dict[str, Any],
+    existing_entry: Entry,
     parsed: ParsedContribution,
     rel_path: str,
-) -> tuple[dict[str, Any], str]:
-    orig_content = json.dumps(existing_entry, indent=2, ensure_ascii=False) + "\n"
-    updated = dict(existing_entry)
+) -> tuple[Entry, str]:
+    updated: dict[str, object] = {**existing_entry}
     updated["title"] = parsed.title
     if parsed.year is not None:
         updated["year"] = parsed.year
@@ -425,8 +420,10 @@ def _update_entry(
             updated[id_field] = value
 
     updated.update(parsed.art)
-    if parsed.media_type == "show":
-        _update_seasons(updated, parsed.seasons)
+    if parsed.seasons:
+        updated["seasons"] = _merged_seasons(
+            existing_entry.get("seasons", []), parsed.seasons
+        )
     if parsed.youtube_id and parsed.youtube_id != updated.get("youtube_id_themerrdb"):
         updated["youtube_id_overturedb"] = parsed.youtube_id
     # A contributed theme means the title has one after all.
@@ -437,10 +434,9 @@ def _update_entry(
         updated["no_theme"] = True
 
     validated = validate_entry(updated)
-    new_content = json.dumps(validated, indent=2, ensure_ascii=False) + "\n"
     diff_lines = difflib.unified_diff(
-        orig_content.splitlines(keepends=True),
-        new_content.splitlines(keepends=True),
+        entry_json(existing_entry).splitlines(keepends=True),
+        entry_json(validated).splitlines(keepends=True),
         fromfile=f"a/{rel_path}",
         tofile=f"b/{rel_path}",
     )
@@ -483,29 +479,27 @@ def _remove_entry(
         "is_addition": False,
         "modification_reason": parsed.modification_reason,
         "diff": diff,
-        "media_comparison": format_media_comparison(existing_entry, {}),
+        "media_comparison": format_media_comparison(existing_entry, None),
     }
 
 
-def format_media_comparison(
-    existing: dict[str, Any],
-    updated: dict[str, Any],
-) -> str:
+def format_media_comparison(existing: Entry | None, updated: Entry | None) -> str:
     """Format markdown comparing changed artwork and theme fields inline."""
     season_nums = sorted(
         {
-            season["season_num"]
+            number
             for entry in (existing, updated)
-            for season in entry.get("seasons", [])
+            if entry is not None
+            for number in _season_posters(entry)
         }
     )
 
     # Both sides list every field in entry order, so the lines follow it.
-    def selections(entry: dict[str, Any]) -> dict[str, str | None]:
-        theme = entry.get("youtube_id_overturedb")
-        posters = {s["season_num"]: s["poster_url"] for s in entry.get("seasons", [])}
+    def selections(entry: Entry | None) -> dict[str, str | None]:
+        theme = entry and entry["youtube_id_overturedb"]
+        posters = _season_posters(entry) if entry else {}
         return {
-            **{label: entry.get(name) for name, label in ART_LABELS.items()},
+            **{label: entry and entry.get(name) for name, label in ART_LABELS.items()},
             **{f"Season {num} Poster": posters.get(num) for num in season_nums},
             "YouTube Theme": f"https://www.youtube.com/watch?v={theme}"
             if theme
@@ -550,12 +544,12 @@ def process_contribution(parsed: ParsedContribution, repo_root: Path) -> dict[st
         )
 
     media_comparison = ""
-    existing_entry: dict[str, Any] | None = None
+    existing_entry: Entry | None = None
     previous_target: str | None = None
     if existing_path is not None:
         target_rel = existing_path.relative_to(repo_root).as_posix()
         previous_target = target_rel
-        existing_entry = dict(index.entries[existing_path])
+        existing_entry = index.entries[existing_path]
         is_modification = is_replacement(existing_entry, parsed)
         if is_modification and not reason_text(parsed.modification_reason):
             raise ValueError(
@@ -586,7 +580,7 @@ def process_contribution(parsed: ParsedContribution, repo_root: Path) -> dict[st
         target_rel = target_path.relative_to(repo_root).as_posix()
         validated = validate_entry(candidate)
         is_modification = False
-        media_comparison = format_media_comparison({}, validated)
+        media_comparison = format_media_comparison(None, validated)
         diff_lines = difflib.unified_diff(
             [],
             entry_json(validated).splitlines(keepends=True),

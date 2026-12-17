@@ -2,19 +2,20 @@
 
 lazy from xml.etree import ElementTree as ET
 
+lazy from schema.contract import validate_entry
 lazy from scripts.catalog_stats import dashboard, statistics_json, summarize
-lazy from tests.builders import collection, movie
+lazy from tests.builders import collection, movie_entry
 
 
 def test_totals_count_both_theme_sources_and_shared_assets() -> None:
     entries = [
-        movie(
+        movie_entry(
             background_url="https://image.tmdb.org/t/p/original/background.jpg",
             youtube_id_overturedb="aaaaaaaaaaa",
             youtube_id_themerrdb="bbbbbbbbbbb",
         ),
-        movie(tmdb_id=2, youtube_id_themerrdb="bbbbbbbbbbb"),
-        movie(
+        movie_entry(tmdb_id=2, youtube_id_themerrdb="bbbbbbbbbbb"),
+        movie_entry(
             media_type="show",
             poster_url=None,
             youtube_id_overturedb="ccccccccccc",
@@ -29,8 +30,8 @@ def test_totals_count_both_theme_sources_and_shared_assets() -> None:
                 },
             ],
         ),
-        movie(media_type="show", tmdb_id=2, poster_url=None, seasons=[]),
-        collection(),
+        movie_entry(media_type="show", tmdb_id=2, poster_url=None, seasons=[]),
+        validate_entry(collection()),
     ]
     counts = summarize(entries)
     assert counts["movies"].titles == 2
@@ -61,7 +62,7 @@ def test_empty_catalog_has_no_undefined_or_misleading_percentages() -> None:
 
 
 def test_json_preserves_provenance_and_svg_escapes_text() -> None:
-    counts = summarize([movie()])
+    counts = summarize([movie_entry()])
     revision, generated_at = "abc<>&123", "2026-09-22T00:00:00Z"
     payload = statistics_json(counts, revision=revision, generated_at=generated_at)
     assert payload["source_revision"] == revision
@@ -75,5 +76,5 @@ def test_json_preserves_provenance_and_svg_escapes_text() -> None:
 
 
 def test_titles_flagged_without_a_theme_count_as_themed() -> None:
-    total = summarize([movie(no_theme=True)])["total"]
+    total = summarize([movie_entry(no_theme=True)])["total"]
     assert (total.themes, total.titles_with_themes) == (0, 1)

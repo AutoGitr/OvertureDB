@@ -12,6 +12,7 @@ lazy import struct
 lazy import subprocess
 lazy import sys
 lazy import time
+lazy from collections.abc import Iterable
 lazy from dataclasses import dataclass, field
 lazy from datetime import UTC, datetime
 lazy from email.utils import parsedate_to_datetime
@@ -34,6 +35,10 @@ lazy from schema.contract import (
     PRESET_ID_PATTERN,
     SCHEMA_VERSION,
     YOUTUBE_ID_PATTERN,
+    ArtField,
+    Entry,
+    Identified,
+    Identifiers,
     Identity,
     art_source,
     check_catalog_art_url,
@@ -47,6 +52,7 @@ lazy from schema.contract import (
     preset_image_path,
     preset_repo_path,
     validate_entries,
+    validate_entry,
     validate_header,
     validate_preset,
 )
@@ -57,7 +63,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MIN_RESOLUTIONS = frozendict({"poster": (1000, 1500), "background": (1280, 720)})
 #: How a contribution review names each artwork field.
-ART_LABELS: frozendict[str, str] = frozendict(
+ART_LABELS: frozendict[ArtField, str] = frozendict(
     {
         "poster_url": "Poster",
         "poster_url_individual": "Individual poster",
@@ -99,16 +105,18 @@ ENTRY_FILE = re.compile(
 )
 
 
-def new_entry(media_type: str, title: str, **fields: Any) -> dict[str, Any]:
-    """Return an entry with every field set; *fields* fills the known ones."""
-    entry: dict[str, Any] = {
-        name: [] if name == "seasons" else None for name in entry_fields(media_type)
+def new_entry(media_type: str, title: str, **fields: object) -> Entry:
+    """Return a valid entry with every field set; *fields* fills the known ones."""
+    values: dict[str, object] = {
+        name: list[object]() if name == "seasons" else None
+        for name in entry_fields(media_type)
     }
-    entry.update(media_type=media_type, title=title, **fields)
-    return entry
+    return validate_entry(
+        {**values, "media_type": media_type, "title": title, **fields}
+    )
 
 
-def merge_ids(entry: dict[str, Any], ids: dict[str, Any]) -> list[str]:
+def merge_ids(entry: dict[str, object], ids: Identifiers) -> list[str]:
     """Add the identifiers *entry* lacks from *ids*; return what was added.
 
     Raises:
@@ -131,7 +139,7 @@ def merge_ids(entry: dict[str, Any], ids: dict[str, Any]) -> list[str]:
     return added
 
 
-def entry_path(entry: dict[str, Any], data_dir: Path) -> Path:
+def entry_path(entry: Identified, data_dir: Path) -> Path:
     """Return where an entry's file belongs: named after its preferred identifier.
 
     Raises:
@@ -140,7 +148,7 @@ def entry_path(entry: dict[str, Any], data_dir: Path) -> Path:
     return data_dir.parent / entry_repo_path(entry)
 
 
-def entry_json(entry: dict[str, Any]) -> str:
+def entry_json(entry: Entry) -> str:
     """Return the text an entry file holds."""
     return json.dumps(entry, indent=2, ensure_ascii=False) + "\n"
 
@@ -149,9 +157,7 @@ def entry_json(entry: dict[str, Any]) -> str:
 class EntryIndex:
     """The catalog's entries by file, and the file each identity belongs to."""
 
-    entries: dict[Path, dict[str, Any]] = field(
-        default_factory=dict[Path, dict[str, Any]]
-    )
+    entries: dict[Path, Entry] = field(default_factory=dict[Path, Entry])
     _paths: dict[Identity, Path] = field(default_factory=dict[Identity, Path])
 
     @classmethod
@@ -162,7 +168,7 @@ class EntryIndex:
             index.put(path, entry)
         return index
 
-    def find(self, entry: dict[str, Any]) -> Path | None:
+    def find(self, entry: Identified) -> Path | None:
         """Return the file of the entry *entry* shares an identity with.
 
         Raises:
@@ -178,7 +184,7 @@ class EntryIndex:
             raise ValueError(f"Conflicting existing files matched for entry: {names}")
         return next(iter(matches), None)
 
-    def put(self, path: Path, entry: dict[str, Any]) -> None:
+    def put(self, path: Path, entry: Entry) -> None:
         """Record *entry* as the content of *path*, under each of its identities."""
         self.entries[path] = entry
         for identity in entry_identities(entry):
@@ -189,7 +195,7 @@ class EntryIndex:
         for identity in entry_identities(self.entries.pop(path)):
             self._paths.pop(identity, None)
 
-    def update(self, path: Path, entry: dict[str, Any]) -> Path:
+    def update(self, path: Path, entry: Entry) -> Path:
         """Replace the entry at *path*, moving it to the file it is now named after.
 
         Raises:
@@ -205,7 +211,7 @@ class EntryIndex:
         return target
 
 
-def entry_files(root: Path = ROOT) -> list[tuple[Path, dict[str, Any]]]:
+def entry_files(root: Path = ROOT) -> list[tuple[Path, Entry]]:
     """Return every entry file of the catalog with its validated entry."""
     if not (root / "data").is_dir():
         raise ValueError("Data directory does not exist")
@@ -284,7 +290,7 @@ def preset_image_problem(path: Path, kind: str) -> None:
         raise ValueError(f"{path.name}: {problem}")
 
 
-def validate_entry_path(path: Path, entry: dict[str, Any], root: Path) -> None:
+def validate_entry_path(path: Path, entry: Entry, root: Path) -> None:
     """Check that an entry file is where ``entry_path`` puts it."""
     expected = entry_path(entry, root / "data")
     if path.resolve() != expected.resolve():
@@ -293,8 +299,8 @@ def validate_entry_path(path: Path, entry: dict[str, Any], root: Path) -> None:
 
 
 def planned_file_changes(
-    original: dict[Path, dict[str, Any]],
-    planned: dict[Path, dict[str, Any]],
+    original: dict[Path, Entry],
+    planned: dict[Path, Entry],
     root: Path,
 ) -> tuple[dict[str, str], list[str]]:
     """Validate the whole plan and return (additions, deletions) relative to *root*."""
@@ -312,7 +318,7 @@ def planned_file_changes(
     return additions, deletions
 
 
-def art_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
+def art_fields(entry: Entry) -> list[tuple[str, str]]:
     """Return each artwork URL of *entry* with its kind: poster or background."""
     fields = [
         *(("poster", entry.get(field)) for field in POSTER_FIELDS),
@@ -322,7 +328,7 @@ def art_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
     return [(kind, url) for kind, url in fields if url is not None]
 
 
-def art_urls(entries: list[dict[str, Any]]) -> set[str]:
+def art_urls(entries: Iterable[Entry]) -> set[str]:
     """Return every art link of *entries*."""
     return {url for entry in entries for _, url in art_fields(entry)}
 

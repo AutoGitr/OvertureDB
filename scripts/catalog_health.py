@@ -16,7 +16,7 @@ lazy from typing import Any, NamedTuple, TypedDict
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import urlencode
 
-lazy from schema.contract import art_source, preset_art_urls
+lazy from schema.contract import Entry, art_source, preset_art_urls
 lazy from scripts.catalog import (
     ROOT,
     TransientError,
@@ -96,20 +96,48 @@ def select_entries(
     return sorted(fixes) + sorted(hashes.keys() - fixes, key=priority)[:limit]
 
 
-def _checked_art_fields(record: dict[str, Any]) -> list[tuple[str, str]]:
-    if "preset" in record:
-        return [
-            ("poster" if ".poster." in where else "background", url)
-            for where, url in preset_art_urls(record)
-            if art_source(url) != "overturedb"
+class Checked(NamedTuple):
+    """What the health check reads of an entry or preset."""
+
+    #: As the report names it.
+    title: str
+    #: Each artwork link with its kind: poster or background.
+    art: list[tuple[str, str]]
+    #: Each YouTube ID with the field holding it.
+    themes: list[tuple[str, str]]
+
+    @classmethod
+    def of_entry(cls, entry: Entry) -> Checked:
+        """What to check of *entry*."""
+        year = entry.get("year")
+        themes = [
+            ("youtube_id_overturedb", entry["youtube_id_overturedb"]),
+            ("youtube_id_themerrdb", entry["youtube_id_themerrdb"]),
         ]
-    return art_fields(record)
+        return cls(
+            title=f"{entry['title']} ({year})" if year else entry["title"],
+            art=art_fields(entry),
+            themes=[(name, video) for name, video in themes if video],
+        )
+
+    @classmethod
+    def of_preset(cls, preset: dict[str, Any]) -> Checked:
+        """What to check of *preset*; the catalog serves its own images itself."""
+        return cls(
+            title=preset["preset"]["title"],
+            art=[
+                ("poster" if ".poster." in where else "background", url)
+                for where, url in preset_art_urls(preset)
+                if art_source(url) != "overturedb"
+            ],
+            themes=[],
+        )
 
 
-def artwork_findings(entry: dict[str, Any]) -> Findings:
+def artwork_findings(checked: Checked) -> Findings:
     """Return what is broken in an entry's art, and what is below the recommendation."""
     findings = Findings([], [])
-    for kind, url in sorted(set(_checked_art_fields(entry))):
+    for kind, url in sorted(set(checked.art)):
         try:
             size = check_art_url(url)
         except HTTPError as exc:
@@ -135,20 +163,18 @@ def artwork_findings(entry: dict[str, Any]) -> Findings:
     return findings
 
 
-def entry_findings(entry: dict[str, Any]) -> Findings:
-    """Return what *entry* has wrong; TransientError means try again later."""
-    findings = artwork_findings(entry)
-    if "preset" in entry:
-        return findings
-    for field in ("youtube_id_overturedb", "youtube_id_themerrdb"):
-        if (youtube_id := entry[field]) and (problem := theme_problem(youtube_id)):
+def entry_findings(checked: Checked) -> Findings:
+    """Return what *checked* has wrong; TransientError means try again later."""
+    findings = artwork_findings(checked)
+    for field, youtube_id in checked.themes:
+        if problem := theme_problem(youtube_id):
             findings.problems.append(f"{field} {youtube_id}: {problem}")
     return findings
 
 
 def check_health(
     state: State,
-    files: dict[str, tuple[str, dict[str, Any]]],
+    files: dict[str, tuple[str, Checked]],
     now: datetime,
     *,
     limit: int,
@@ -173,17 +199,8 @@ def check_health(
     return {"entries": known}
 
 
-def describe(path: str, entries: dict[str, dict[str, Any]]) -> str:
-    """Return the entry at *path* as the report names it."""
-    entry = entries[path]
-    if "preset" in entry:
-        return f"`{path}` {entry['preset']['title']}"
-    year = f" ({entry['year']})" if entry.get("year") else ""
-    return f"`{path}` {entry['title']}{year}"
-
-
 def render(
-    state: State, entries: dict[str, dict[str, Any]], *, limit: int = HEALTH_LIMIT
+    state: State, entries: dict[str, Checked], *, limit: int = HEALTH_LIMIT
 ) -> str:
     """Return the health report of *state*, listing at most *limit* entries."""
     checked = sum(1 for path in entries if path in state["entries"])
@@ -226,7 +243,7 @@ def render(
         found = [(path, items) for path, items in findings if items]
         lines.extend(["", f"### {heading}", ""])
         for index, (path, items) in enumerate(found):
-            item = [f"- {describe(path, entries)}", *(f"  - {i}" for i in items)]
+            item = [f"- `{path}` {entries[path].title}", *(f"  - {i}" for i in items)]
             if sum(len(line) + 1 for line in [*lines, *item]) > MAX_ISSUE_BODY - 400:
                 lines.append(f"- ... and {len(found) - index:,} more entries")
                 break
@@ -285,8 +302,14 @@ def main() -> int:
             }
         }
         files = {
-            path.relative_to(ROOT).as_posix(): (record_hash(path), record)
-            for path, record in [*entry_files(ROOT), *preset_files(ROOT)]
+            path.relative_to(ROOT).as_posix(): (record_hash(path), checked)
+            for path, checked in [
+                *((path, Checked.of_entry(entry)) for path, entry in entry_files(ROOT)),
+                *(
+                    (path, Checked.of_preset(preset))
+                    for path, preset in preset_files(ROOT)
+                ),
+            ]
         }
         state = check_health(initial, files, now, limit=args.limit)
         report = render(

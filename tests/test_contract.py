@@ -7,6 +7,8 @@ lazy from schema.contract import (
     ENTRY_FOLDERS,
     ENTRY_SCHEMA,
     OPTIONAL_ENTRY_FIELDS,
+    Entry,
+    Identifiers,
     art_source,
     canonical_art_url,
     catalog_art_url,
@@ -192,20 +194,27 @@ def test_entries_name_the_offending_artwork_field() -> None:
         validate_entry(entry)
 
 
-def test_entries_are_named_tmdb_first_for_every_media_type(
+def test_entries_are_named_by_their_preferred_identifier(
     subtests: pytest.Subtests,
 ) -> None:
-    for media_type in ("movie", "show"):
-        with subtests.test(media_type=media_type):
-            entry = {"media_type": media_type, "tvdb_id": 2, "imdb_id": "tt3"}
-            assert entry_file_stem({**entry, "tmdb_id": 1}) == "tmdb-1"
-            assert entry_file_stem(entry) == "tvdb-2"
-            assert entry_file_stem({"imdb_id": "tt3"}) == "imdb-tt3"
+    cases: tuple[tuple[Identifiers, str], ...] = (
+        ({"imdb_id": "tt3", "tvdb_id": 2, "tmdb_id": 1}, "tmdb-1"),
+        ({"imdb_id": "tt3", "tvdb_id": 2}, "tvdb-2"),
+        ({"imdb_id": "tt3"}, "imdb-tt3"),
+    )
+    for identifiers, stem in cases:
+        with subtests.test(stem=stem):
+            assert entry_file_stem(identifiers) == stem
     with pytest.raises(
         ValueError,
         match=r"An entry needs a TMDB, TVDB or IMDb ID to be named after",
     ):
-        entry_file_stem({"media_type": "movie"})
+        entry_file_stem({})
+
+
+def test_the_entry_type_names_the_fields_the_schema_accepts() -> None:
+    assert list(Entry.__annotations__) == list(ENTRY_SCHEMA["properties"])
+    assert Entry.__required_keys__ == set(ENTRY_SCHEMA["required"])
 
 
 def test_every_media_type_has_a_folder_and_its_own_fields() -> None:
@@ -220,7 +229,9 @@ def test_collections_are_identified_by_a_tmdb_collection_id_only(
     subtests: pytest.Subtests,
 ) -> None:
     assert validate_entry(collection()) == collection()
-    assert entry_repo_path(collection()) == "data/collections/tmdb-10.json"
+    assert (
+        entry_repo_path(validate_entry(collection())) == "data/collections/tmdb-10.json"
+    )
     invalid_changes: tuple[dict[str, object], ...] = (
         {"tmdb_id": None},
         {"year": 1977},
@@ -241,10 +252,15 @@ def test_collections_are_identified_by_a_tmdb_collection_id_only(
 def test_entry_file_stems_parse_back_to_their_identity(
     subtests: pytest.Subtests,
 ) -> None:
-    for entry in ({"tmdb_id": 603}, {"tvdb_id": 81189}, {"imdb_id": "tt0133093"}):
+    entries: tuple[Identifiers, ...] = (
+        {"tmdb_id": 603},
+        {"tvdb_id": 81189},
+        {"imdb_id": "tt0133093"},
+    )
+    for entry in entries:
         with subtests.test(entry=entry):
-            field, value = next(iter(entry.items()))
-            assert parse_entry_file_stem(entry_file_stem(entry)) == (field, value)
+            [identity] = entry.items()
+            assert parse_entry_file_stem(entry_file_stem(entry)) == identity
     for stem in ("tmdb-0", "tmdb-01", "tmdb-x", "imdb-123", "plex-1", "tmdb-", ""):
         with (
             subtests.test(stem=stem),
@@ -254,7 +270,7 @@ def test_entry_file_stems_parse_back_to_their_identity(
 
 
 def test_no_theme_flags_an_entry_without_an_overturedb_theme() -> None:
-    assert validate_entry(movie(no_theme=True))["no_theme"] is True
+    assert validate_entry(movie(no_theme=True)).get("no_theme") is True
     for invalid in (
         movie(no_theme=True, youtube_id_overturedb="aaaaaaaaaaa"),
         movie(no_theme=False),

@@ -50,8 +50,10 @@ workflows push.
 Everything passes strict Pyright, and unused suppressions fail. Tests allow
 `S101` (pytest assertions) and CLI entry points `T201` (printing is their
 interface). Parsed JSON is narrowed with `is_object` and `is_array` from
-`schema/contract.py`, and Ruff refuses `typing.cast`. Each remaining inline
-exception says why at its call site.
+`schema/contract.py`, where `validate_entry` returns an `Entry`, whose fields a
+test holds to `entry.schema.json`. Ruff refuses `typing.cast`, and `Any` in a
+signature outside tests. Each remaining inline exception says why at its call
+site.
 
 ## Shared schema
 

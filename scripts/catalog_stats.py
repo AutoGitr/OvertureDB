@@ -2,9 +2,9 @@
 
 lazy from dataclasses import asdict, dataclass
 lazy from html import escape
-lazy from typing import Any, TypedDict
+lazy from typing import TypedDict
 
-lazy from schema.contract import ENTRY_FOLDERS, POSTER_FIELDS
+lazy from schema.contract import ENTRY_FOLDERS, POSTER_FIELDS, Entry
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Counts:
     core_complete: int = 0
 
 
-def summarize(entries: list[dict[str, Any]]) -> dict[str, Counts]:
+def summarize(entries: list[Entry]) -> dict[str, Counts]:
     """Count selections per entry; shared URLs/IDs still count for each title."""
     groups = {name: Counts() for name in (*ENTRY_FOLDERS.values(), "total")}
     for entry in entries:

@@ -7,6 +7,7 @@ lazy from unittest import mock
 
 lazy import pytest
 
+lazy from schema.contract import validate_entry
 lazy from scripts.catalog import EntryIndex
 lazy from scripts.import_bulk_export import (
     Change,
@@ -31,34 +32,38 @@ def data_dir(tmp_path: Path) -> Path:
 
 
 def test_rule_1_preserves_existing_artwork_and_theme() -> None:
-    existing = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/existing_poster.jpg",
-        "background_url": "https://image.tmdb.org/t/p/original/existing_bg.jpg",
-        "youtube_id_overturedb": "existing111",
-        "youtube_id_themerrdb": None,
-    }
-    incoming = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/new_poster.jpg",
-        "background_url": "https://image.tmdb.org/t/p/original/new_bg.jpg",
-        "youtube_id_overturedb": "new11111111",
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": "https://image.tmdb.org/t/p/original/existing_poster.jpg",
+            "background_url": "https://image.tmdb.org/t/p/original/existing_bg.jpg",
+            "youtube_id_overturedb": "existing111",
+            "youtube_id_themerrdb": None,
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": "https://image.tmdb.org/t/p/original/new_poster.jpg",
+            "background_url": "https://image.tmdb.org/t/p/original/new_bg.jpg",
+            "youtube_id_overturedb": "new11111111",
+            "youtube_id_themerrdb": None,
+        }
+    )
     updated = merge_entry(existing, incoming)
     assert updated == existing
     assert (
-        updated["poster_url"]
+        updated.get("poster_url")
         == "https://image.tmdb.org/t/p/original/existing_poster.jpg"
     )
     assert (
@@ -71,151 +76,171 @@ def test_rule_1_preserves_existing_artwork_and_theme() -> None:
 def test_an_admin_import_replaces_held_artwork_seasons_and_theme() -> None:
     held = "https://image.tmdb.org/t/p/original/held.jpg"
     new = "https://image.tmdb.org/t/p/original/new.jpg"
-    existing = {
-        "media_type": "show",
-        "title": "Show",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": 2,
-        "imdb_id": None,
-        "poster_url": held,
-        "background_url": held,
-        "seasons": [{"season_num": 1, "poster_url": held}],
-        "youtube_id_overturedb": "held1111111",
-        "youtube_id_themerrdb": "imported111",
-    }
-    incoming = {
-        **existing,
-        "poster_url": new,
-        "background_url": None,
-        "seasons": [{"season_num": 1, "poster_url": new}],
-        "youtube_id_overturedb": "new11111111",
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "show",
+            "title": "Show",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": 2,
+            "imdb_id": None,
+            "poster_url": held,
+            "background_url": held,
+            "seasons": [{"season_num": 1, "poster_url": held}],
+            "youtube_id_overturedb": "held1111111",
+            "youtube_id_themerrdb": "imported111",
+        }
+    )
+    incoming = validate_entry(
+        {
+            **existing,
+            "poster_url": new,
+            "background_url": None,
+            "seasons": [{"season_num": 1, "poster_url": new}],
+            "youtube_id_overturedb": "new11111111",
+            "youtube_id_themerrdb": None,
+        }
+    )
 
     updated = merge_entry(existing, incoming, overwrite=True)
 
     # An empty incoming value keeps what the entry holds.
-    assert (updated["poster_url"], updated["background_url"]) == (new, held)
-    assert updated["seasons"] == [{"season_num": 1, "poster_url": new}]
+    assert (updated.get("poster_url"), updated["background_url"]) == (new, held)
+    assert updated.get("seasons") == [{"season_num": 1, "poster_url": new}]
     assert updated["youtube_id_overturedb"] == "new11111111"
     assert updated["youtube_id_themerrdb"] == "imported111"
     assert merge_entry(existing, incoming) == existing
 
 
 def test_rule_1_backfills_missing_artwork_and_theme() -> None:
-    existing = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-    }
-    incoming = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/new_poster.jpg",
-        "background_url": "https://image.tmdb.org/t/p/original/new_bg.jpg",
-        "youtube_id_overturedb": "new11111111",
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": None,
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": "https://image.tmdb.org/t/p/original/new_poster.jpg",
+            "background_url": "https://image.tmdb.org/t/p/original/new_bg.jpg",
+            "youtube_id_overturedb": "new11111111",
+            "youtube_id_themerrdb": None,
+        }
+    )
     updated = merge_entry(existing, incoming)
     assert updated != existing
-    assert updated["poster_url"] == "https://image.tmdb.org/t/p/original/new_poster.jpg"
+    assert (
+        updated.get("poster_url")
+        == "https://image.tmdb.org/t/p/original/new_poster.jpg"
+    )
     assert updated["background_url"] == "https://image.tmdb.org/t/p/original/new_bg.jpg"
     assert updated["youtube_id_overturedb"] == "new11111111"
 
 
 def test_rule_1_shows_preserves_existing_seasons_and_adds_missing() -> None:
-    existing = {
-        "media_type": "show",
-        "title": "Show",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": 2,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-        "seasons": [
-            {
-                "season_num": 1,
-                "poster_url": "https://image.tmdb.org/t/p/original/season1_exist.jpg",
-            }
-        ],
-    }
-    incoming = {
-        "media_type": "show",
-        "title": "Show",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": 2,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-        "seasons": [
-            {
-                "season_num": 1,
-                "poster_url": "https://image.tmdb.org/t/p/original/season1_new.jpg",
-            },
-            {
-                "season_num": 2,
-                "poster_url": "https://image.tmdb.org/t/p/original/season2_new.jpg",
-            },
-        ],
-    }
+    existing = validate_entry(
+        {
+            "media_type": "show",
+            "title": "Show",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": 2,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": None,
+            "seasons": [
+                {
+                    "season_num": 1,
+                    "poster_url": "https://image.tmdb.org/t/p/original/season1_exist.jpg",
+                }
+            ],
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "show",
+            "title": "Show",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": 2,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": None,
+            "seasons": [
+                {
+                    "season_num": 1,
+                    "poster_url": "https://image.tmdb.org/t/p/original/season1_new.jpg",
+                },
+                {
+                    "season_num": 2,
+                    "poster_url": "https://image.tmdb.org/t/p/original/season2_new.jpg",
+                },
+            ],
+        }
+    )
     updated = merge_entry(existing, incoming)
     assert updated != existing
-    assert len(updated["seasons"]) == 2
+    seasons = updated.get("seasons", [])
+    assert len(seasons) == 2
     # Season 1 preserved:
     assert (
-        updated["seasons"][0]["poster_url"]
+        seasons[0]["poster_url"]
         == "https://image.tmdb.org/t/p/original/season1_exist.jpg"
     )
     # Season 2 added:
     assert (
-        updated["seasons"][1]["poster_url"]
+        seasons[1]["poster_url"]
         == "https://image.tmdb.org/t/p/original/season2_new.jpg"
     )
 
 
 def test_rule_2_preserves_youtube_id_themerrdb() -> None:
-    existing = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": "secondary11",
-    }
-    incoming = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/p.jpg",
-        "background_url": None,
-        "youtube_id_overturedb": "primary1111",
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": "secondary11",
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": "https://image.tmdb.org/t/p/original/p.jpg",
+            "background_url": None,
+            "youtube_id_overturedb": "primary1111",
+            "youtube_id_themerrdb": None,
+        }
+    )
     updated = merge_entry(existing, incoming)
     assert updated != existing
     assert updated["youtube_id_themerrdb"] == "secondary11"
@@ -223,48 +248,54 @@ def test_rule_2_preserves_youtube_id_themerrdb() -> None:
 
 
 def test_rule_2_new_entry_has_null_themerrdb_theme(data_dir: Path) -> None:
-    incoming = {
-        "media_type": "movie",
-        "title": "Brand New Movie",
-        "year": 2021,
-        "tmdb_id": 999,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/p.jpg",
-        "background_url": None,
-        "youtube_id_overturedb": "primary1111",
-        "youtube_id_themerrdb": "should_be_ignored",
-    }
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Brand New Movie",
+            "year": 2021,
+            "tmdb_id": 999,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": "https://image.tmdb.org/t/p/original/p.jpg",
+            "background_url": None,
+            "youtube_id_overturedb": "primary1111",
+            "youtube_id_themerrdb": "ignored1111",
+        }
+    )
     path, entry = create_new_entry(incoming, data_dir)
     assert path.name == "tmdb-999.json"
     assert entry["youtube_id_themerrdb"] is None
 
 
 def test_conflicting_youtube_id_skips_backfill_overturedb() -> None:
-    existing = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": "conflict111",
-    }
-    incoming = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": None,
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": "conflict111",
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": "conflict111",
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": None,
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": "conflict111",
+            "youtube_id_themerrdb": None,
+        }
+    )
     updated = merge_entry(existing, incoming)
     assert updated == existing
     assert updated["youtube_id_overturedb"] is None
@@ -272,30 +303,34 @@ def test_conflicting_youtube_id_skips_backfill_overturedb() -> None:
 
 
 def test_rejects_conflicting_external_ids() -> None:
-    existing = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 1,
-        "tvdb_id": None,
-        "imdb_id": "tt1111111",
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-    }
-    incoming = {
-        "media_type": "movie",
-        "title": "Movie",
-        "year": 2020,
-        "tmdb_id": 2,  # Conflict!
-        "tvdb_id": None,
-        "imdb_id": "tt1111111",
-        "poster_url": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": None,
-    }
+    existing = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 1,
+            "tvdb_id": None,
+            "imdb_id": "tt1111111",
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": None,
+        }
+    )
+    incoming = validate_entry(
+        {
+            "media_type": "movie",
+            "title": "Movie",
+            "year": 2020,
+            "tmdb_id": 2,  # Conflict!
+            "tvdb_id": None,
+            "imdb_id": "tt1111111",
+            "poster_url": None,
+            "background_url": None,
+            "youtube_id_overturedb": None,
+            "youtube_id_themerrdb": None,
+        }
+    )
     with pytest.raises(
         ValueError, match=r"Conflicting tmdb_id: existing=1, incoming=2"
     ):

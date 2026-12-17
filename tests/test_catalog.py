@@ -23,9 +23,10 @@ lazy from schema.contract import (
     read_catalog,
     validate_entries,
     validate_entry,
+    validate_header,
 )
 lazy from scripts import catalog
-lazy from tests.builders import movie
+lazy from tests.builders import movie, movie_entry
 
 
 def jpeg(width: int, height: int) -> bytes:
@@ -50,7 +51,7 @@ def header(**changes: Any) -> dict[str, Any]:
 
 
 def lines(head: dict[str, Any], entries: list[dict[str, Any]]) -> list[bytes]:
-    return dump_catalog(head, entries).splitlines()
+    return [json.dumps(record).encode() for record in (head, *entries)]
 
 
 def test_complete_repository_satisfies_contract() -> None:
@@ -229,7 +230,7 @@ def test_publication_is_reproducible_and_digests_match(root: Path) -> None:
             assert path.read_bytes() == (second / path.relative_to(first)).read_bytes()
     raw = (first / "catalog.jsonl").read_bytes()
     assert gzip.decompress((first / "catalog.jsonl.gz").read_bytes()) == raw
-    assert raw == dump_catalog(header(), [movie()])
+    assert raw == dump_catalog(validate_header(header()), [movie_entry()])
     assert list(read_catalog(raw.splitlines())) == [movie()]
     stats = json.loads((first / "stats.json").read_text())
     assert stats["source_revision"] == header()["source_revision"]
@@ -563,7 +564,7 @@ def test_aspect_ratio_allows_one_percent(subtests: pytest.Subtests) -> None:
 
 
 def test_art_urls_are_deduplicated() -> None:
-    entries = [movie(), movie(tmdb_id=2)]
+    entries = [movie_entry(), movie_entry(tmdb_id=2)]
     assert catalog.art_urls(entries) == {movie()["poster_url"]}
 
 
@@ -658,7 +659,7 @@ def test_an_entry_cannot_move_to_another_entrys_file(root: Path) -> None:
     second.write_text(json.dumps(renamed))
     index = catalog.EntryIndex.load(root)
     with pytest.raises(ValueError, match=r"tmdb-1\.json already exists"):
-        index.update(second, {**renamed, "tmdb_id": 1})
+        index.update(second, validate_entry({**renamed, "tmdb_id": 1}))
     assert index.entries[second] == renamed
 
 
@@ -691,16 +692,15 @@ def test_cli_validates_the_whole_catalog_by_default(
 
 
 def test_merge_ids_adds_missing_identifiers_only() -> None:
-    entry = catalog.new_entry("movie", "Alien", tmdb_id=348)
+    entry: dict[str, object] = {"tmdb_id": 348, "imdb_id": None}
     added = catalog.merge_ids(entry, {"tmdb_id": 348, "imdb_id": "tt0078748"})
     assert added == ["added imdb_id=tt0078748"]
-    assert entry["imdb_id"] == "tt0078748"
+    assert entry == {"tmdb_id": 348, "imdb_id": "tt0078748"}
 
 
 def test_merge_ids_refuses_a_conflicting_identifier() -> None:
-    entry = catalog.new_entry("movie", "Alien", tmdb_id=348)
     with pytest.raises(ValueError, match="Conflicting tmdb_id"):
-        catalog.merge_ids(entry, {"tmdb_id": 349})
+        catalog.merge_ids({"tmdb_id": 348}, {"tmdb_id": 349})
 
 
 def test_entry_file_names_follow_the_identifier_rules() -> None:

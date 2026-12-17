@@ -20,7 +20,7 @@ lazy from scripts.contribution import (
     parse_issue_form,
 )
 lazy from scripts.import_bulk_export import import_bulk_export, load_incoming_entries
-lazy from tests.builders import entry_count, movie
+lazy from tests.builders import entry_count, movie, movie_entry
 lazy from tests.changes import apply_changes
 
 
@@ -446,9 +446,9 @@ def test_non_attachment_or_multiple_links_never_download(
 def test_only_submitted_artwork_must_follow_the_one_percent_rule(
     probe: MagicMock,
 ) -> None:
-    old = movie()
-    new = movie(background_url="https://image.tmdb.org/t/p/original/new.jpg")
-    sizes = {old["poster_url"]: (1000, 1000), new["background_url"]: (1920, 1080)}
+    old = movie_entry()
+    new = movie_entry(background_url="https://image.tmdb.org/t/p/original/new.jpg")
+    sizes = {old.get("poster_url"): (1000, 1000), new["background_url"]: (1920, 1080)}
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == []
     assert probe.call_count == 2
@@ -460,9 +460,9 @@ def test_only_submitted_artwork_must_follow_the_one_percent_rule(
 def test_submitted_artwork_below_the_recommended_resolution_is_a_warning(
     probe: MagicMock,
 ) -> None:
-    old = movie()
-    new = movie(background_url="https://image.tmdb.org/t/p/original/new.jpg")
-    sizes = {old["poster_url"]: (800, 1200), new["background_url"]: (960, 540)}
+    old = movie_entry()
+    new = movie_entry(background_url="https://image.tmdb.org/t/p/original/new.jpg")
+    sizes = {old.get("poster_url"): (800, 1200), new["background_url"]: (960, 540)}
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == [
         (
@@ -474,15 +474,15 @@ def test_submitted_artwork_below_the_recommended_resolution_is_a_warning(
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=None))
 def test_unmeasured_artwork_is_not_rejected() -> None:
-    automation.check_submission(movie(), None)
+    automation.check_submission(movie_entry(), None)
 
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=None))
 def test_a_submitted_theme_must_play_on_youtube(theme_problem: MagicMock) -> None:
-    old = movie(youtube_id_overturedb="AB96CvvLZKc")
+    old = movie_entry(youtube_id_overturedb="AB96CvvLZKc")
     automation.check_submission(old, old)
     theme_problem.assert_not_called()
-    new = movie(youtube_id_overturedb="4xdyx5NVUhI")
+    new = movie_entry(youtube_id_overturedb="4xdyx5NVUhI")
     theme_problem.return_value = "removed"
     with pytest.raises(ValueError, match="4xdyx5NVUhI is removed on YouTube"):
         automation.check_submission(new, old)
@@ -495,7 +495,7 @@ def test_a_submitted_theme_must_play_on_youtube(theme_problem: MagicMock) -> Non
 def test_a_submitted_theme_lasts_20_seconds_to_10_minutes(
     theme_seconds: MagicMock,
 ) -> None:
-    new = movie(youtube_id_overturedb="4xdyx5NVUhI")
+    new = movie_entry(youtube_id_overturedb="4xdyx5NVUhI")
     for seconds in (20, 600):
         theme_seconds.return_value = seconds
         automation.check_submission(new, None)

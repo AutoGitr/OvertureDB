@@ -18,6 +18,7 @@ lazy from schema.contract import (
     PRESET_ISSUE_FORM_FIELDS,
     PRESET_SCHEMA,
     PRESET_VERSION,
+    BundleHeader,
     art_source,
     canonical_art_url,
     catalog_art_url,
@@ -223,7 +224,10 @@ def test_a_published_preset_describes_itself_and_links_preset_art(
 
 
 def test_the_bundle_keeps_each_preset_for_its_reader_to_check() -> None:
-    header = {"generated_at": "2026-09-04T12:00:00Z", "source_revision": "a" * 40}
+    header: BundleHeader = {
+        "generated_at": "2026-09-04T12:00:00Z",
+        "source_revision": "a" * 40,
+    }
     newer = preset(preset_version=PRESET_VERSION + 1)
     data = catalog.dump_presets(header, [preset(), newer, {"unknown": True}])
     assert read_presets(data) == (header, [preset(), newer, {"unknown": True}])

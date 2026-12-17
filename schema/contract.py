@@ -6,7 +6,7 @@ lazy from collections.abc import Iterable, Iterator
 lazy from dataclasses import dataclass
 lazy from datetime import datetime
 lazy from pathlib import Path
-lazy from typing import Any, TypeIs
+lazy from typing import Any, Literal, ReadOnly, Required, TypedDict, TypeIs
 lazy from urllib.parse import urlsplit
 
 lazy from jsonschema import (
@@ -16,6 +16,73 @@ lazy from jsonschema import (
     validators,
 )
 lazy from jsonschema.protocols import Validator
+
+type MediaType = Literal["movie", "show", "collection"]
+type IdentityField = Literal["tmdb_id", "tvdb_id", "imdb_id"]
+type CollectionPosterField = Literal[
+    "poster_url_individual", "poster_url_matte", "poster_url_overlay"
+]
+type PosterField = Literal["poster_url", CollectionPosterField]
+type ArtField = Literal[PosterField, "background_url"]
+
+
+class SeasonEntry(TypedDict, closed=True):
+    """The poster of one season of a show."""
+
+    season_num: int
+    poster_url: str
+
+
+class Identifiers(TypedDict, total=False):
+    """The identifiers a title is known to have."""
+
+    tmdb_id: ReadOnly[int | None]
+    tvdb_id: ReadOnly[int | None]
+    imdb_id: ReadOnly[str | None]
+
+
+class Identified(Identifiers):
+    """What names a title: its media type and identifiers."""
+
+    media_type: ReadOnly[MediaType]
+
+
+class Entry(TypedDict, total=False, closed=True):
+    """One movie, show or collection, as ``entry.schema.json`` accepts it.
+
+    :func:`entry_fields` says which of the fields a media type carries.
+    """
+
+    media_type: Required[MediaType]
+    title: Required[str]
+    year: int | None
+    tmdb_id: Required[int | None]
+    tvdb_id: int | None
+    imdb_id: str | None
+    poster_url: str | None
+    poster_url_individual: str | None
+    poster_url_matte: str | None
+    poster_url_overlay: str | None
+    background_url: Required[str | None]
+    seasons: list[SeasonEntry]
+    youtube_id_overturedb: Required[str | None]
+    youtube_id_themerrdb: Required[str | None]
+    no_theme: Literal[True]
+
+
+class BundleHeader(TypedDict):
+    """When a published file was built, and from which commit."""
+
+    generated_at: str
+    source_revision: str
+
+
+class CatalogHeader(BundleHeader):
+    """The first line of the published catalog."""
+
+    schema_version: int
+    third_party_notices: str
+
 
 SCHEMA_VERSION = 4
 SCHEMA_DIR = Path(__file__).resolve().parent
@@ -319,12 +386,12 @@ TITLE_MAX_LENGTH: int = _ENTRY_FIELDS["title"]["maxLength"]
 #: The largest TMDB or TVDB ID an entry may have.
 MAX_EXTERNAL_ID: int = _ENTRY_FIELDS["tmdb_id"]["maximum"]
 #: The fields that identify an entry within its media type, most preferred first.
-IDENTITY_FIELDS = ("tmdb_id", "tvdb_id", "imdb_id")
+IDENTITY_FIELDS: tuple[IdentityField, ...] = ("tmdb_id", "tvdb_id", "imdb_id")
 
-type Identity = tuple[str, str, str | int]
+type Identity = tuple[MediaType, IdentityField, str | int]
 
 #: The folder under ``data/`` each media type's entries live in.
-ENTRY_FOLDERS: frozendict[str, str] = frozendict(
+ENTRY_FOLDERS: frozendict[MediaType, str] = frozendict(
     {"movie": "movies", "show": "shows", "collection": "collections"}
 )
 
@@ -348,17 +415,17 @@ OPTIONAL_ENTRY_FIELDS: frozendict[str, tuple[str, ...]] = frozendict(
     }
 )
 #: The poster fields a collection entry carries, in schema order.
-COLLECTION_POSTER_FIELDS = (
+COLLECTION_POSTER_FIELDS: tuple[CollectionPosterField, ...] = (
     "poster_url_individual",
     "poster_url_matte",
     "poster_url_overlay",
 )
 #: The poster fields an entry may carry, in schema order.
-POSTER_FIELDS = ("poster_url", *COLLECTION_POSTER_FIELDS)
+POSTER_FIELDS: tuple[PosterField, ...] = ("poster_url", *COLLECTION_POSTER_FIELDS)
 #: The top-level artwork link fields an entry may carry, in schema order.
-ART_FIELDS = (*POSTER_FIELDS, "background_url")
+ART_FIELDS: tuple[ArtField, ...] = (*POSTER_FIELDS, "background_url")
 #: The collection poster fields that follow a shared layout across collections.
-CONSISTENT_POSTER_FIELDS = (
+CONSISTENT_POSTER_FIELDS: tuple[CollectionPosterField, ...] = (
     "poster_url_matte",
     "poster_url_overlay",
 )
@@ -391,7 +458,7 @@ ISSUE_FORM_FIELDS: frozendict[str, str] = frozendict(
 )
 
 
-def entry_file_stem(entry: dict[str, Any]) -> str:
+def entry_file_stem(entry: Identifiers) -> str:
     """Return the name of an entry's file without ``.json``, such as ``tmdb-603``.
 
     Entries are named after their most preferred identifier.
@@ -422,7 +489,7 @@ def parse_entry_file_stem(stem: str) -> tuple[str, str | int]:
     raise ValueError(f"Not an entry name: {stem}")
 
 
-def entry_repo_path(entry: dict[str, Any]) -> str:
+def entry_repo_path(entry: Identified) -> str:
     """Return the repository path of an entry's file: ``data/movies/tmdb-603.json``.
 
     Raises:
@@ -431,19 +498,19 @@ def entry_repo_path(entry: dict[str, Any]) -> str:
     return f"data/{ENTRY_FOLDERS[entry['media_type']]}/{entry_file_stem(entry)}.json"
 
 
-def entry_identities(entry: dict[str, Any]) -> list[Identity]:
+def entry_identities(entry: Identified) -> list[Identity]:
     """Return the ``(media type, field, value)`` keys that identify an entry.
 
     No two entries of a catalog may share one.
     """
     return [
-        (entry["media_type"], field, entry[field])
+        (entry["media_type"], field, value)
         for field in IDENTITY_FIELDS
-        if entry.get(field) is not None
+        if (value := entry.get(field)) is not None
     ]
 
 
-def entry_art_urls(entry: dict[str, Any]) -> list[tuple[str, str]]:
+def entry_art_urls(entry: Entry) -> list[tuple[str, str]]:
     """Return each artwork link of an entry with the path it sits at."""
     fields = [
         *((field, entry.get(field)) for field in ART_FIELDS),
@@ -482,8 +549,11 @@ _ENTRY_VALIDATOR: Validator = _Validator(ENTRY_SCHEMA)
 _CATALOG_VALIDATOR: Validator = _Validator(CATALOG_SCHEMA)
 
 
-def _validated(value: object, validator: Validator, contract: str) -> dict[str, Any]:
-    """Return *value* once it is an object that *validator* accepts."""
+def _validated(value: object, validator: Validator, contract: str) -> Any:  # ruff: ignore[any-type] -- the schema says what it holds, so the caller names the type
+    """Return *value* once *validator* accepts it, for the caller to name its type.
+
+    The schema it was checked against is what says what it holds.
+    """
     if not is_object(value):
         raise ValueError(f"{contract} contract violation at root: not an object")
     try:
@@ -496,20 +566,20 @@ def _validated(value: object, validator: Validator, contract: str) -> dict[str, 
     return value
 
 
-def validate_entry(value: object) -> dict[str, Any]:
+def validate_entry(value: object) -> Entry:
     """Return *value* once it is a valid catalog entry.
 
     Raises:
         ValueError: The entry breaks the contract.
     """
-    entry = _validated(value, _ENTRY_VALIDATOR, "Catalog")
+    entry: Entry = _validated(value, _ENTRY_VALIDATOR, "Catalog")
     _seasons(entry)
     _youtube_ids(entry)
     _art_urls(entry)
     return entry
 
 
-def _art_urls(entry: dict[str, Any]) -> None:
+def _art_urls(entry: Entry) -> None:
     for path, url in entry_art_urls(entry):
         try:
             check_catalog_art_url(url)
@@ -523,7 +593,7 @@ def _art_urls(entry: dict[str, Any]) -> None:
             raise ValueError(f"Catalog contract violation at {field}: {problem}")
 
 
-def _youtube_ids(entry: dict[str, Any]) -> None:
+def _youtube_ids(entry: Entry) -> None:
     yt_overturedb = entry.get("youtube_id_overturedb")
     yt_themerrdb = entry.get("youtube_id_themerrdb")
     if (
@@ -536,13 +606,13 @@ def _youtube_ids(entry: dict[str, Any]) -> None:
         )
 
 
-def _seasons(entry: dict[str, Any]) -> None:
+def _seasons(entry: Entry) -> None:
     numbers = [season["season_num"] for season in entry.get("seasons", [])]
     if len(set(numbers)) != len(numbers):
         raise ValueError("Catalog entry contains duplicate season numbers")
 
 
-def validate_entries(values: list[object]) -> list[dict[str, Any]]:
+def validate_entries(values: list[object]) -> list[Entry]:
     """Return *values* once each is a valid entry and no two name the same title.
 
     Raises:
@@ -553,7 +623,7 @@ def validate_entries(values: list[object]) -> list[dict[str, Any]]:
     return entries
 
 
-def _identities(entries: list[dict[str, Any]]) -> None:
+def _identities(entries: list[Entry]) -> None:
     identities: set[Identity] = set()
     for entry in entries:
         for key in entry_identities(entry):
@@ -562,7 +632,7 @@ def _identities(entries: list[dict[str, Any]]) -> None:
             identities.add(key)
 
 
-def validate_header(value: object) -> dict[str, Any]:
+def validate_header(value: object) -> CatalogHeader:
     """Return *value* once it is a valid catalog header of this schema version.
 
     Raises:
@@ -573,12 +643,12 @@ def validate_header(value: object) -> dict[str, Any]:
         raise ValueError("Payload is not a OvertureDB catalog")
     if value.get("schema_version") != SCHEMA_VERSION:
         raise ValueError("Unsupported catalog schema_version")
-    header = _validated(value, _CATALOG_VALIDATOR, "Catalog")
+    header: CatalogHeader = _validated(value, _CATALOG_VALIDATOR, "Catalog")
     datetime.fromisoformat(header["generated_at"])
     return header
 
 
-def dump_catalog(header: dict[str, Any], entries: Iterable[dict[str, Any]]) -> bytes:
+def dump_catalog(header: CatalogHeader, entries: Iterable[Entry]) -> bytes:
     """Serialize JSON Lines: the header record, then one entry per line."""
     return b"".join(
         json.dumps(
@@ -589,7 +659,7 @@ def dump_catalog(header: dict[str, Any], entries: Iterable[dict[str, Any]]) -> b
     )
 
 
-def read_catalog(lines: Iterable[bytes]) -> Iterator[dict[str, Any]]:
+def read_catalog(lines: Iterable[bytes]) -> Iterator[Entry]:
     """Validate the header line, then yield each entry line once it is valid.
 
     Identity uniqueness spans the whole catalog, so callers enforce it.
@@ -750,7 +820,7 @@ def validate_preset(value: object, *, published: bool) -> dict[str, Any]:
     Raises:
         ValueError: Naming the first part of the preset that is refused.
     """
-    preset = _validated(value, _PRESET_VALIDATOR, "Preset")
+    preset: dict[str, Any] = _validated(value, _PRESET_VALIDATOR, "Preset")
     _distinct_items(preset)
     for path, media_type, group in _criteria(preset):
         for condition in _conditions(group):
@@ -914,7 +984,7 @@ def preset_requires(preset: dict[str, Any]) -> list[str]:
     return sorted(need for need in needs if need is not None)
 
 
-def _set(value: Any) -> Any:
+def _set(value: object) -> object:
     """*value* without the nulls that leave a setting unset, at any depth."""
     if is_object(value):
         return {key: _set(item) for key, item in value.items() if item is not None}
@@ -928,7 +998,7 @@ def preset_text(preset: dict[str, Any]) -> str:
     return json.dumps(_set(preset), indent=2, ensure_ascii=False) + "\n"
 
 
-def dump_presets(header: dict[str, Any], presets: Iterable[dict[str, Any]]) -> bytes:
+def dump_presets(header: BundleHeader, presets: Iterable[dict[str, Any]]) -> bytes:
     """Serialize the published presets bundle: the header with every preset."""
     return json.dumps(
         {**header, "presets": list(presets)},
@@ -938,7 +1008,7 @@ def dump_presets(header: dict[str, Any], presets: Iterable[dict[str, Any]]) -> b
     ).encode()
 
 
-def read_presets(data: bytes) -> tuple[dict[str, Any], list[object]]:
+def read_presets(data: bytes) -> tuple[BundleHeader, list[object]]:
     """Return a presets bundle's header and its presets, each still unchecked.
 
     The bundle has no version of its own: each preset names its
@@ -954,10 +1024,11 @@ def read_presets(data: bytes) -> tuple[dict[str, Any], list[object]]:
     presets = bundle.get("presets")
     if not is_array(presets):
         raise ValueError("Presets bundle has no presets list")
-    header = {key: bundle.get(key) for key in ("generated_at", "source_revision")}
-    if not isinstance(header["generated_at"], str) or not isinstance(
-        header["source_revision"], str
-    ):
+    generated_at, source_revision = (
+        bundle.get("generated_at"),
+        bundle.get("source_revision"),
+    )
+    if not isinstance(generated_at, str) or not isinstance(source_revision, str):
         raise ValueError("Presets bundle header is incomplete")
-    datetime.fromisoformat(header["generated_at"])
-    return header, presets
+    datetime.fromisoformat(generated_at)
+    return {"generated_at": generated_at, "source_revision": source_revision}, presets

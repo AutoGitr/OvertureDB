@@ -16,6 +16,7 @@ lazy from zipfile import BadZipFile
 lazy from schema.contract import (
     ENTRY_FOLDERS,
     IDENTITY_FIELDS,
+    Entry,
     art_source,
     preset_art_urls,
     preset_requires,
@@ -209,9 +210,7 @@ def fenced(value: str, language: str = "text") -> str:
     return f"{fence}{language}\n{value}\n{fence}"
 
 
-def check_submission(
-    entry: dict[str, Any], previous: dict[str, Any] | None
-) -> list[str]:
+def check_submission(entry: Entry, previous: Entry | None) -> list[str]:
     """Reject what Catalog Health would report, and return its warnings.
 
     All artwork must be reachable. New artwork must follow the 1% rule and is
@@ -232,7 +231,7 @@ def check_submission(
         if warning := resolution_warning(art_kind, *size):
             warnings.append(f"The {art_kind} {url} is {warning}.")
     theme = entry["youtube_id_overturedb"]
-    if theme and theme != (previous or {}).get("youtube_id_overturedb"):
+    if theme and theme != (previous and previous["youtube_id_overturedb"]):
         try:
             if problem := theme_problem(theme):
                 raise ValueError(f"The theme {theme} is {problem} on YouTube.")
@@ -246,7 +245,7 @@ def check_submission(
     return warnings
 
 
-def _digest(value: Any) -> str:
+def _digest(value: object) -> str:
     return hashlib.sha256(
         json.dumps(
             value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
@@ -254,16 +253,16 @@ def _digest(value: Any) -> str:
     ).hexdigest()
 
 
-def _flat_fields(entry: dict[str, Any]) -> dict[str, Any]:
-    flat = {key: value for key, value in entry.items() if key != "seasons"}
+def _flat_fields(entry: Entry) -> dict[str, object]:
+    flat: dict[str, object] = {
+        key: value for key, value in entry.items() if key != "seasons"
+    }
     for season in entry.get("seasons", []):
         flat[f"seasons/{season['season_num']}"] = season
     return flat
 
 
-def _entry_changes(
-    before: dict[str, Any] | None, after: dict[str, Any] | None
-) -> dict[str, Any]:
+def _entry_changes(before: Entry | None, after: Entry | None) -> dict[str, Any]:
     if before is None:
         return {"created": after}
     if after is None:

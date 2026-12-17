@@ -18,7 +18,8 @@ lazy from schema.contract import (
     ART_FIELDS,
     ENTRY_FOLDERS,
     IDENTITY_FIELDS,
-    entry_fields,
+    Entry,
+    SeasonEntry,
     is_object,
     validate_entry,
 )
@@ -63,7 +64,7 @@ type Effect = Literal["added", "filled", "replaced"]
 #: How a change lands: in a new entry, in an empty field, or over a held value.
 EFFECTS: tuple[Effect, ...] = ("added", "filled", "replaced")
 #: The theme field contributions set; ``youtube_id_themerrdb`` is the importer's.
-THEME_FIELD = "youtube_id_overturedb"
+THEME_FIELD: Literal["youtube_id_overturedb"] = "youtube_id_overturedb"
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,47 +78,46 @@ class Change:
     old: str | int | None = None
 
 
-def _season_posters(entry: dict[str, Any]) -> dict[int, str | None]:
+def _season_posters(entry: Entry) -> dict[int, str]:
     """An entry's season posters by season number."""
-    seasons: list[dict[str, Any]] = entry.get("seasons") or []
-    return {season["season_num"]: season.get("poster_url") for season in seasons}
+    return {
+        season["season_num"]: season["poster_url"]
+        for season in entry.get("seasons", [])
+    }
 
 
-def entry_changes(
-    existing: dict[str, Any] | None, updated: dict[str, Any]
-) -> list[Change]:
+def entry_changes(existing: Entry | None, updated: Entry) -> list[Change]:
     """What *updated* sets that *existing* lacks or holds otherwise.
 
     A new entry's identifiers and year name it, so they are not changes.
     """
-    before = existing or {
-        name: updated.get(name) for name in (*IDENTITY_FIELDS, "year")
-    }
-    changes = [
-        Change("identifiers", name, updated[name])
-        for name in IDENTITY_FIELDS
-        if before.get(name) is None and updated.get(name) is not None
-    ]
-    if before.get("year") is None and updated.get("year") is not None:
-        changes.append(Change("release years", "year", updated["year"]))
+    changes: list[Change] = []
+    if existing:
+        changes.extend(
+            Change("identifiers", name, value)
+            for name in IDENTITY_FIELDS
+            if existing.get(name) is None and (value := updated.get(name)) is not None
+        )
+        if existing.get("year") is None and (year := updated.get("year")) is not None:
+            changes.append(Change("release years", "year", year))
     for name in ART_FIELDS:
-        if (new := updated.get(name)) and new != before.get(name):
+        old = existing and existing.get(name)
+        if (new := updated.get(name)) and new != old:
             kind = "backgrounds" if name == "background_url" else "posters"
-            changes.append(Change(kind, ART_LABELS[name], new, before.get(name)))
-    held = _season_posters(before)
-    for number, new in _season_posters(updated).items():
-        if new and new != held.get(number):
-            changes.append(
-                Change(
-                    "season posters", f"Season {number} poster", new, held.get(number)
-                )
-            )
-    if (new := updated.get(THEME_FIELD)) and new != before.get(THEME_FIELD):
-        changes.append(Change("themes", "Theme", new, before.get(THEME_FIELD)))
+            changes.append(Change(kind, ART_LABELS[name], new, old))
+    held = _season_posters(existing) if existing else {}
+    changes.extend(
+        Change("season posters", f"Season {number} poster", new, held.get(number))
+        for number, new in _season_posters(updated).items()
+        if new != held.get(number)
+    )
+    old_theme = existing and existing[THEME_FIELD]
+    if (theme := updated[THEME_FIELD]) and theme != old_theme:
+        changes.append(Change("themes", "Theme", theme, old_theme))
     return changes
 
 
-def entry_outcome(existing: dict[str, Any] | None, changes: list[Change]) -> Outcome:
+def entry_outcome(existing: Entry | None, changes: list[Change]) -> Outcome:
     """What the contribution did to one entry."""
     if existing is None:
         return "new"
@@ -224,8 +224,8 @@ def format_review_markdown(
 
 
 def _merge_seasons(
-    existing: dict[str, Any], incoming: dict[str, Any], *, overwrite: bool
-) -> list[dict[str, Any]] | None:
+    existing: Entry, incoming: Entry, *, overwrite: bool
+) -> list[SeasonEntry] | None:
     """A show's season posters with the incoming ones it lacks, or replaces."""
     if existing.get("media_type") != "show":
         return None
@@ -239,9 +239,7 @@ def _merge_seasons(
     ]
 
 
-def merge_entry(
-    existing: dict[str, Any], incoming: dict[str, Any], *, overwrite: bool = False
-) -> dict[str, Any]:
+def merge_entry(existing: Entry, incoming: Entry, *, overwrite: bool = False) -> Entry:
     """Return *existing* with what *incoming* adds, or with *overwrite*, replaces.
 
     Identifiers and the year are only ever filled. Art and the OvertureDB theme
@@ -252,10 +250,10 @@ def merge_entry(
     Raises:
         ValueError: When an identifier conflicts with the entry's.
     """
-    updated = dict(existing)
+    updated: dict[str, object] = {**existing}
     merge_ids(updated, incoming)
-    if updated.get("year") is None and incoming.get("year") is not None:
-        updated["year"] = incoming["year"]
+    if updated.get("year") is None and (year := incoming.get("year")) is not None:
+        updated["year"] = year
     for name in (*ART_FIELDS, THEME_FIELD):
         value = incoming.get(name)
         if not value or (existing.get(name) and not overwrite):
@@ -266,27 +264,21 @@ def merge_entry(
     seasons = _merge_seasons(existing, incoming, overwrite=overwrite)
     if seasons is not None and seasons != existing.get("seasons", []):
         updated["seasons"] = seasons
-    return updated
+    return existing if updated == existing else validate_entry(updated)
 
 
 def create_new_entry(
-    incoming: dict[str, Any],
+    incoming: Entry,
     data_dir: Path,
-) -> tuple[Path, dict[str, Any]]:
+) -> tuple[Path, Entry]:
     """Build a new entry following canonical conventions and Rule 2."""
-    media_type = incoming["media_type"]
-    entry = new_entry(
-        media_type,
-        incoming["title"],
-        **{
-            field: incoming[field]
-            for field in entry_fields(media_type)
-            if field in incoming
-            and field not in {"media_type", "title", "youtube_id_themerrdb"}
-        },
+    carried: dict[str, object] = {
+        name: value
+        for name, value in incoming.items()
         # Rule 2: Secondary theme is never populated by bulk import
-        youtube_id_themerrdb=None,
-    )
+        if name not in {"media_type", "title", "youtube_id_themerrdb"}
+    }
+    entry = new_entry(incoming["media_type"], incoming["title"], **carried)
     return entry_path(entry, data_dir), entry
 
 
@@ -342,24 +334,22 @@ def _check_sizes(sizes: list[tuple[str, int]]) -> None:
 
 
 def _plan_existing_item(
-    existing_path: Path, entry: dict[str, Any], index: EntryIndex, *, overwrite: bool
+    existing_path: Path, entry: Entry, index: EntryIndex, *, overwrite: bool
 ) -> bool:
     """Plan an existing entry's merge without writing files; return if it changes."""
     existing = index.entries[existing_path]
     updated = merge_entry(existing, entry, overwrite=overwrite)
     if updated == existing:
         return False
-    validate_entry(updated)
     index.update(existing_path, updated)
     return True
 
 
-def _plan_new_item(entry: dict[str, Any], data_dir: Path, index: EntryIndex) -> None:
+def _plan_new_item(entry: Entry, data_dir: Path, index: EntryIndex) -> None:
     """Plan a new entry file and index it."""
     target_path, created = create_new_entry(entry, data_dir)
     if target_path in index.entries:
         raise ValueError(f"Target path already indexed - {target_path.name}")
-    validate_entry(created)
     if not any(c.kind in MEDIA_KINDS for c in entry_changes(None, created)):
         raise ValueError("New bulk entries must include artwork or an OvertureDB theme")
     index.put(target_path, created)
@@ -378,7 +368,7 @@ class _Tally:
     #: The entries whose artwork or themes change, for review.
     review: list[ReviewItem] = field(default_factory=list[ReviewItem])
 
-    def record(self, existing: dict[str, Any] | None, entry: dict[str, Any]) -> None:
+    def record(self, existing: Entry | None, entry: Entry) -> None:
         """Count one entry's final outcome and changes, as *existing* becomes it."""
         made = entry_changes(existing, entry)
         outcome = entry_outcome(existing, made)

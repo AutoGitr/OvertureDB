@@ -69,9 +69,10 @@ def test_process_themerr_item_updates_existing_entry(tmp_path: Path) -> None:
     updated_data = index.entries[existing_file]
     assert updated_data["youtube_id_overturedb"] == "original_yt"
     assert updated_data["youtube_id_themerrdb"] == "themerr_sec"
-    assert updated_data["imdb_id"] == "tt2614684"
+    assert updated_data.get("imdb_id") == "tt2614684"
     assert (
-        updated_data["poster_url"] == "https://image.tmdb.org/t/p/original/curated.jpg"
+        updated_data.get("poster_url")
+        == "https://image.tmdb.org/t/p/original/curated.jpg"
     )
     validate_entry(updated_data)
 
@@ -107,13 +108,13 @@ def test_process_themerr_item_adds_new_movie(tmp_path: Path) -> None:
     saved = index.entries[target_file]
     assert saved["media_type"] == "movie"
     assert saved["title"] == "New Film"
-    assert saved["year"] == 2023
+    assert saved.get("year") == 2023
     assert saved["tmdb_id"] == 99999
     assert saved["youtube_id_overturedb"] is None
     assert saved["youtube_id_themerrdb"] == "newfilmthem"
-    assert saved["imdb_id"] == "tt9999999"
-    assert saved["tvdb_id"] is None
-    assert saved["poster_url"] is None
+    assert saved.get("imdb_id") == "tt9999999"
+    assert saved.get("tvdb_id") is None
+    assert saved.get("poster_url") is None
     assert saved["background_url"] is None
     validate_entry(saved)
 
@@ -153,14 +154,14 @@ def test_process_themerr_item_adds_new_show_with_empty_seasons(tmp_path: Path) -
     saved = index.entries[target_file]
     assert saved["media_type"] == "show"
     assert saved["title"] == "New Anime Show"
-    assert saved["year"] == 2021
+    assert saved.get("year") == 2021
     assert saved["youtube_id_themerrdb"] == "anime_theme"
     assert saved["youtube_id_overturedb"] is None
-    assert saved["poster_url"] is None
+    assert saved.get("poster_url") is None
     assert saved["background_url"] is None
-    assert saved["imdb_id"] == "tt8888888"
-    assert saved["tvdb_id"] is None
-    assert saved["seasons"] == []
+    assert saved.get("imdb_id") == "tt8888888"
+    assert saved.get("tvdb_id") is None
+    assert saved.get("seasons") == []
     validate_entry(saved)
 
 
@@ -527,7 +528,7 @@ def test_a_removed_theme_clears_without_an_upstream_imdb_id(
     checkout.write_upstream(youtube_theme_url=None)
     assert checkout.run_import()["updated"] == 1
     saved = json.loads(path.read_text())
-    assert (saved["youtube_id_themerrdb"], saved["imdb_id"]) == (None, None)
+    assert (saved["youtube_id_themerrdb"], saved.get("imdb_id")) == (None, None)
 
 
 def test_collections_are_imported_by_tmdb_collection_id(checkout: Checkout) -> None:
@@ -597,5 +598,5 @@ def test_upstream_theme_removal_drops_uncurated_stubs_and_clears_curated_entries
     assert untouched.exists()
     saved = json.loads(curated.read_text())
     assert saved["youtube_id_themerrdb"] is None
-    assert saved["imdb_id"] == "tt0000002"
+    assert saved.get("imdb_id") == "tt0000002"
     validate_entry(saved)

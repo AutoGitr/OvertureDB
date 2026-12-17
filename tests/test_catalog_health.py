@@ -12,7 +12,7 @@ lazy import pytest
 
 lazy from scripts import catalog, github
 lazy from scripts import catalog_health as health
-lazy from tests.builders import POSTER, TMDB, movie, preset
+lazy from tests.builders import POSTER, TMDB, movie_entry, preset
 
 NOW = datetime(2026, 10, 13, 12, tzinfo=UTC)
 
@@ -21,7 +21,11 @@ def http_error(code: int) -> HTTPError:
     return HTTPError("https://example.test", code, "error", Message(), io.BytesIO())
 
 
-def files(**entries: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
+def checked(**changes: object) -> health.Checked:
+    return health.Checked.of_entry(movie_entry(**changes))
+
+
+def files(**entries: health.Checked) -> dict[str, tuple[str, health.Checked]]:
     return {
         f"data/movies/{name}.json": (f"hash-{name}", entry)
         for name, entry in entries.items()
@@ -127,17 +131,17 @@ def test_broken_artwork_is_a_problem_and_low_resolution_a_warning(
     subtests: pytest.Subtests,
 ) -> None:
     for entry, result, problem, warning in (
-        (movie(), (2000, 3000), None, None),
-        (movie(), (1000, 1500), None, None),
-        (movie(), (800, 1200), None, "800x1200 is below the recommended 1000x1500"),
-        (movie(), (1000, 1490), None, "1000x1490 is below the recommended"),
-        (movie(**BACKGROUND_ONLY), (1280, 720), None, None),
-        (movie(**BACKGROUND_ONLY), (960, 540), None, "960x540 is below"),
-        (movie(**BACKGROUND_ONLY), (1280, 715), None, "1280x715 is below"),
-        (movie(), (1000, 1000), "outside 1%", None),
-        (movie(), http_error(404), "HTTP 404", None),
-        (movie(), ValueError("not a JPEG"), "not a JPEG", None),
-        (movie(), None, None, None),
+        (checked(), (2000, 3000), None, None),
+        (checked(), (1000, 1500), None, None),
+        (checked(), (800, 1200), None, "800x1200 is below the recommended 1000x1500"),
+        (checked(), (1000, 1490), None, "1000x1490 is below the recommended"),
+        (checked(**BACKGROUND_ONLY), (1280, 720), None, None),
+        (checked(**BACKGROUND_ONLY), (960, 540), None, "960x540 is below"),
+        (checked(**BACKGROUND_ONLY), (1280, 715), None, "1280x715 is below"),
+        (checked(), (1000, 1000), "outside 1%", None),
+        (checked(), http_error(404), "HTTP 404", None),
+        (checked(), ValueError("not a JPEG"), "not a JPEG", None),
+        (checked(), None, None, None),
     ):
         with subtests.test(result=result):
             probe.side_effect = [result]
@@ -156,13 +160,15 @@ def test_broken_artwork_is_a_problem_and_low_resolution_a_warning(
 @patch.object(health, "theme_problem")
 @patch.object(health, "check_art_url", MagicMock(return_value=None))
 def test_each_theme_an_entry_holds_is_checked(theme_problem: MagicMock) -> None:
-    entry = movie(youtube_id_overturedb="4xdyx5NVUhI")
+    entry = movie_entry(youtube_id_overturedb="4xdyx5NVUhI")
     theme_problem.return_value = None
-    assert health.entry_findings(entry) == health.Findings([], [])
+    assert health.entry_findings(health.Checked.of_entry(entry)) == health.Findings(
+        [], []
+    )
     theme_problem.assert_called_once_with("4xdyx5NVUhI")
     theme_problem.return_value = "removed"
     entry["youtube_id_themerrdb"] = "AB96CvvLZKc"
-    assert health.entry_findings(entry).problems == [
+    assert health.entry_findings(health.Checked.of_entry(entry)).problems == [
         "youtube_id_overturedb 4xdyx5NVUhI: removed",
         "youtube_id_themerrdb AB96CvvLZKc: removed",
     ]
@@ -176,7 +182,7 @@ def test_rate_limits_and_outages_are_retried_later(
         with subtests.test(error=error):
             probe.side_effect = [error]
             with pytest.raises(health.TransientError):
-                health.artwork_findings(movie())
+                health.artwork_findings(checked())
 
 
 @patch.object(catalog, "urlopen")
@@ -224,7 +230,7 @@ def test_fix_rechecks_clear_resolved_problems_and_keep_transient_failures(
             for name in ("a", "b")
         }
     }
-    entries = files(a=movie(), b=movie(tmdb_id=2), c=movie(tmdb_id=3))
+    entries = files(a=checked(), b=checked(tmdb_id=2), c=checked(tmdb_id=3))
     problems.side_effect = [health.Findings([], []), health.TransientError("slow")]
     result = health.check_health(state, entries, NOW, limit=0)
     assert problems.call_count == 2
@@ -268,7 +274,7 @@ def test_health_records_results_and_keeps_retries_for_next_run(
     ]
     result = health.check_health(
         state,
-        files(a=movie(), b=movie(tmdb_id=2)),
+        files(a=checked(), b=checked(tmdb_id=2)),
         NOW,
         limit=10,
     )
@@ -311,8 +317,8 @@ def test_report_lists_themerrdb_and_low_resolution_apart_from_curated_problems()
     body = health.render(
         state,
         {
-            "data/movies/a.json": movie(),
-            "data/presets/holidays.json": preset(),
+            "data/movies/a.json": checked(),
+            "data/presets/holidays.json": health.Checked.of_preset(preset()),
         },
     )
     problems, rest = body.split("### ThemerrDB themes")
@@ -333,22 +339,26 @@ def test_preset_findings_check_only_external_artwork(probe: MagicMock) -> None:
     local_preset = preset(
         collections=[{**base_collection, "art": {"poster": {"url": POSTER}}}]
     )
-    assert health.entry_findings(local_preset) == health.Findings([], [])
+    assert health.entry_findings(
+        health.Checked.of_preset(local_preset)
+    ) == health.Findings([], [])
     probe.assert_not_called()
 
     external_preset = preset(
         collections=[{**base_collection, "art": {"poster": {"url": TMDB}}}]
     )
-    assert health.entry_findings(external_preset) == health.Findings([], [])
+    assert health.entry_findings(
+        health.Checked.of_preset(external_preset)
+    ) == health.Findings([], [])
     probe.assert_called_once_with(TMDB)
 
 
 def test_report_lists_problems_and_stays_within_issue_limit() -> None:
     state = health.empty_state()
-    entries = {"data/movies/a.json": movie()}
+    entries = {"data/movies/a.json": checked()}
     for index in range(2000):
         path = f"data/movies/tmdb-{index}.json"
-        entries[path] = movie(tmdb_id=index + 2)
+        entries[path] = checked(tmdb_id=index + 2)
         state["entries"][path] = {
             "checked": "2026-10-13",
             "hash": "h",
@@ -403,7 +413,7 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]
     entry.write_text("{}")
     stubs = {
         "load_state": MagicMock(return_value=({}, "parent-sha")),
-        "entry_files": MagicMock(return_value=[(entry, movie())]),
+        "entry_files": MagicMock(return_value=[(entry, movie_entry())]),
         "preset_files": MagicMock(return_value=[]),
         "entry_findings": MagicMock(
             return_value=health.Findings(["poster: HTTP 404"], [])

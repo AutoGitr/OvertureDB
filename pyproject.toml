@@ -196,7 +196,6 @@ select = [
     "yield-in-context-manager-in-async-generator", # a yield inside a context manager of an async generator skips its cleanup
 ]
 ignore = [
-    "any-type", # JSON, keyword arguments passed on and SQLAlchemy's columns have no narrower type
     "undocumented-magic-method", # Python defines what each magic method does
     "undocumented-public-init", # the Google style documents construction on the class
     "too-many-return-statements", # validation guards return early
@@ -215,8 +214,9 @@ convention = "google"
 "scripts/import_themerrdb.py" = ["print"]
 "scripts/sync_labels.py" = ["print"]
 # Tests validate with assertions. A test's name says what holds, and its fakes
-# and fixtures are named for what they stand in for.
-"tests/**" = ["assert", "FBT", "D1", "magic-value-comparison", "too-many-positional-parameters"]
+# and fixtures are named for what they stand in for; an argument a fake ignores,
+# and JSON a test reads by key, is ``Any``.
+"tests/**" = ["any-type", "assert", "FBT", "D1", "magic-value-comparison", "too-many-positional-parameters"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 # A module has one name wherever it is imported, so a search for it finds every use.

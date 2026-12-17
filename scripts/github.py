@@ -69,7 +69,7 @@ def gh(*args: str, payload: dict[str, Any] | None = None) -> str:
 
 def api(
     path: str, payload: dict[str, Any] | None = None, *, method: str | None = None
-) -> Any:
+) -> Any:  # ruff: ignore[any-type] -- each endpoint answers its own JSON, which the caller names
     """Call a REST endpoint and return its JSON, or ``None`` for an empty reply.
 
     ``gh`` sends a GET, or a POST when there is a *payload*, unless *method*

@@ -5,6 +5,7 @@ lazy from pathlib import Path
 
 lazy import pytest
 
+lazy from schema.contract import Entry
 lazy from scripts.catalog import entry_path, new_entry
 lazy from scripts.contribution import (
     clean_art_url,
@@ -14,6 +15,7 @@ lazy from scripts.contribution import (
     parse_issue_form,
     process_contribution,
 )
+lazy from tests.builders import movie_entry
 lazy from tests.changes import apply_changes
 
 EMPTY_REASON = "_No response_"
@@ -501,15 +503,18 @@ Upgrading to official 4K poster art.
 def test_media_comparison_lists_only_what_changed_in_entry_order() -> None:
     old = "https://image.tmdb.org/t/p/original/old_{}.jpg"
     new = "https://image.tmdb.org/t/p/original/new_{}.jpg"
-    existing = {
-        "poster_url": old.format("poster"),
+    existing: Entry = {
+        "media_type": "collection",
+        "title": "Collection",
+        "tmdb_id": 1,
+        "poster_url_individual": old.format("poster"),
         "poster_url_matte": old.format("matte"),
         "background_url": old.format("bg"),
         "seasons": [{"season_num": 1, "poster_url": old.format("s1")}],
         "youtube_id_themerrdb": None,
         "youtube_id_overturedb": "oldtheme123",
     }
-    updated = {
+    updated: Entry = {
         **existing,
         "poster_url_matte": new.format("matte"),
         "background_url": new.format("bg"),
@@ -536,13 +541,13 @@ def test_media_comparison_lists_only_what_changed_in_entry_order() -> None:
 
 
 def test_theme_comparison_only_shows_contributed_theme() -> None:
-    existing = {"youtube_id_themerrdb": "oldtheme123"}
-    updated = {**existing, "youtube_id_overturedb": "newtheme456"}
+    existing = movie_entry(poster_url=None, youtube_id_themerrdb="oldtheme123")
+    updated: Entry = {**existing, "youtube_id_overturedb": "newtheme456"}
     assert format_media_comparison(existing, updated) == (
         "- **YouTube Theme:** _None_ | "
         "[New](https://www.youtube.com/watch?v=newtheme456)"
     )
-    assert format_media_comparison(existing, {}) == ""
+    assert format_media_comparison(existing, None) == ""
     assert format_media_comparison(updated, existing) == (
         "- **YouTube Theme:** [Old](https://www.youtube.com/watch?v=newtheme456)"
         " | _None_"
