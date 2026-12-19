@@ -285,7 +285,8 @@ def process_preset(body: str, root: Path, download: Download) -> PresetContribut
     for path, url in preset_art_urls(preset):
         if art_source(url) is None:
             raise ValueError(
-                f"Link {path} to TMDB, TPDb, fanart.tv or TVDB, or attach the image."
+                f"Link {path} to TMDB, TPDb, fanart.tv, TVDB or Mediux, "
+                "or attach the image."
             )
         image = preset_image_path(url)
         if image and image not in files and not (root / image).is_file():

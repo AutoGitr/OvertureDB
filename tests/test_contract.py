@@ -28,6 +28,9 @@ TPDB = "https://theposterdb.com/api/assets/207889"
 FANART = "https://assets.fanart.tv/fanart/movies/603/movieposter/matrix-52b3.jpg"
 TVDB = "https://artworks.thetvdb.com/banners/v4/movie/6521/posters/63d3eab3.jpg"
 PLEX = "https://metadata-static.plex.tv/0/gracenote/0962f1d53ca0.jpg"
+MEDIUX = (
+    "https://img.mediux.io/assets/original/b9c4eac5-781e-412d-913c-fc1db5e2d92c.jpg"
+)
 AMAZON = "https://m.media-amazon.com/images/M/MV5BNzQzOTk3OTAtNDQ0Zi00@.jpg"
 
 
@@ -75,6 +78,7 @@ def test_every_link_form_becomes_the_full_size_image(subtests: pytest.Subtests) 
             "https://www.thetvdb.com/banners/posters/81189-1_t.jpg",
         ),
         PLEX: (PLEX, "http://metadata-static.plex.tv/0/gracenote/0962f1d53ca0.jpg"),
+        MEDIUX: (MEDIUX, MEDIUX.replace("https", "http") + "?v=1"),
         AMAZON: (
             AMAZON,
             (
@@ -104,6 +108,11 @@ def test_known_sources_must_name_an_image(subtests: pytest.Subtests) -> None:
         "https://fanart.tv/movie/603/the-matrix/",
         "https://artworks.thetvdb.com/banners/",
         "https://metadata-static.plex.tv/",
+        "https://mediux.io/sets/53527",
+        MEDIUX.replace("original", "w300").replace(".jpg", ".avif"),
+        MEDIUX.replace("original", "jpg"),
+        MEDIUX.replace(".jpg", ".avif"),
+        "https://img.mediux.io/assets/original/poster.jpg",
         "https://m.media-amazon.com/images/I/81abc.jpg",
         "https://image.tmdb.org:8443/t/p/original/a.jpg",
     ):
@@ -137,6 +146,7 @@ def test_art_source_names_every_host_alias(subtests: pytest.Subtests) -> None:
         ("https://fanart.tv/fanart/a.jpg", "fanart"),
         ("https://thetvdb.com/banners/a.jpg", "tvdb"),
         (PLEX, "plex"),
+        (MEDIUX, "mediux"),
         ("https://ia.media-imdb.com/images/M/a.jpg", "amazon"),
     ):
         with subtests.test(url=url):
@@ -146,14 +156,15 @@ def test_art_source_names_every_host_alias(subtests: pytest.Subtests) -> None:
 def test_catalog_accepts_only_canonical_links_of_catalog_sources(
     subtests: pytest.Subtests,
 ) -> None:
-    assert {art_source(url) for url in (TMDB, TPDB, FANART, TVDB, PLEX)} == {
+    assert {art_source(url) for url in (TMDB, TPDB, FANART, TVDB, PLEX, MEDIUX)} == {
         "tmdb",
         "tpdb",
         "fanart",
         "tvdb",
         "plex",
+        "mediux",
     }
-    for url in (TMDB, TPDB, FANART, TVDB, PLEX):
+    for url in (TMDB, TPDB, FANART, TVDB, PLEX, MEDIUX):
         with subtests.test(url=url):
             check_catalog_art_url(url)
             assert url.split("/")[2] in ART_HOSTS
@@ -312,6 +323,7 @@ def test_previews_are_the_smaller_rendition_a_source_serves(
         (TMDB.replace("original", "w92"), TMDB.replace("original", "w342")),
         (FANART, FANART.replace("/fanart/", "/preview/")),
         (TVDB, TVDB.replace(".jpg", "_t.jpg")),
+        (MEDIUX, MEDIUX.replace("original", "w342").replace(".jpg", ".avif")),
         (TPDB, None),
         ("https://example.com/poster.jpg", None),
         ("https://[::1/poster.jpg", None),

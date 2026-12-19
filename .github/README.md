@@ -34,7 +34,7 @@ Every poster, background and season poster in OvertureDB was chosen by a contrib
 
 Accepted picks are available for anyone to use, so a title only has to be chosen once.
 
-The catalog stores metadata, links to artwork on TMDB, ThePosterDB, Fanart.tv, TheTVDB and Plex, and YouTube IDs for themes.
+The catalog stores metadata, links to artwork on TMDB, ThePosterDB, Fanart.tv, TheTVDB, Mediux and Plex, and YouTube IDs for themes.
 
 <a href="https://autogitr.github.io/OvertureDB/">
   <picture>

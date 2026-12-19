@@ -435,7 +435,7 @@ def test_destination_and_redirects_require_public_allowlisted_https(
             catalog.check_art_destination(url)
     with pytest.raises(
         ValueError,
-        match=r"Artwork must come from TMDB, TPDb, fanart\.tv, TVDB or Plex",
+        match=r"Artwork must come from TMDB, TPDb, fanart\.tv, TVDB, Plex or Mediux",
     ):
         catalog.ArtRedirectHandler().redirect_request(
             Request("https://image.tmdb.org/t/p/original/a.jpg"),

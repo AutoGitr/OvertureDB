@@ -12,16 +12,16 @@ after the ThemerrDB import.
 ## Published files
 
 Each schema version has a self-contained bundle under `v<schema_version>/`
-(currently `v4/`), mirrored at the root for compatibility:
+(currently `v5/`), mirrored at the root for compatibility:
 
 | File                                                                  | Contents                                                   |
 | --------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `v4/catalog.jsonl`, `catalog.jsonl`                                   | A header line, then one entry per line                     |
-| `v4/catalog.jsonl.gz`, `catalog.jsonl.gz`                             | The same, gzip-compressed, which Overture downloads        |
-| `v4/SHA256SUMS`, `SHA256SUMS`                                         | Checksums of the files in that directory                   |
-| `v4/schema/entry.schema.json`, `schema/entry.schema.json`             | The JSON Schema of an entry                                |
-| `v4/schema/catalog.schema.json`, `schema/catalog.schema.json`         | The JSON Schema of the header line                         |
-| `v4/THIRD_PARTY_NOTICES.md`, `v4/licenses/` (`THIRD_PARTY_NOTICES.md`, `licenses/`) | Licenses of the data the catalog derives from |
+| `v5/catalog.jsonl`, `catalog.jsonl`                                   | A header line, then one entry per line                     |
+| `v5/catalog.jsonl.gz`, `catalog.jsonl.gz`                             | The same, gzip-compressed, which Overture downloads        |
+| `v5/SHA256SUMS`, `SHA256SUMS`                                         | Checksums of the files in that directory                   |
+| `v5/schema/entry.schema.json`, `schema/entry.schema.json`             | The JSON Schema of an entry                                |
+| `v5/schema/catalog.schema.json`, `schema/catalog.schema.json`         | The JSON Schema of the header line                         |
+| `v5/THIRD_PARTY_NOTICES.md`, `v5/licenses/` (`THIRD_PARTY_NOTICES.md`, `licenses/`) | Licenses of the data the catalog derives from |
 | `presets.json`                                                        | Every collection preset, which Overture's gallery reads    |
 | `presets/<preset>/`                                                   | The images presets keep in the repository                  |
 | `stats.json`                                                          | Totals and coverage                                        |
@@ -38,7 +38,7 @@ was generated, the source commit and the notices file:
 
 ```json
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "generated_at": "2026-11-11T14:30:00Z",
   "source_revision": "<commit>",
   "third_party_notices": "THIRD_PARTY_NOTICES.md"
@@ -46,7 +46,7 @@ was generated, the source commit and the notices file:
 ```
 
 `schema_version` increases only when Overture could not read the catalog as
-it stands; Overture reads version 4.
+it stands; Overture reads version 5.
 
 ## Presets
 
@@ -57,7 +57,7 @@ type rather than per library.
 Each preset has its own `preset_version`, raised only when Overture could not
 read it, so a preset needing a newer Overture leaves the others usable.
 
-A preset's images either link TMDB, ThePosterDB, fanart.tv or TheTVDB, or are
+A preset's images either link TMDB, ThePosterDB, fanart.tv, TheTVDB or Mediux, or are
 kept in `data/presets/<preset>/` and published under
 `https://autogitr.github.io/OvertureDB/presets/<preset>/`.
 

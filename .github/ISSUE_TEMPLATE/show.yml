@@ -48,13 +48,13 @@ body:
     id: poster_url
     attributes:
       label: Poster URL
-      description: JPG/JPEG/PNG image link from TMDB, ThePosterDB, fanart.tv, TheTVDB or metadata-static.plex.tv.
+      description: JPG/JPEG/PNG image link from TMDB, ThePosterDB, fanart.tv, TheTVDB, Mediux or metadata-static.plex.tv.
 
   - type: input
     id: background_url
     attributes:
       label: Background URL
-      description: JPG/JPEG/PNG image link from TMDB, ThePosterDB, fanart.tv, TheTVDB or metadata-static.plex.tv.
+      description: JPG/JPEG/PNG image link from TMDB, ThePosterDB, fanart.tv, TheTVDB, Mediux or metadata-static.plex.tv.
 
   - type: textarea
     id: season_posters

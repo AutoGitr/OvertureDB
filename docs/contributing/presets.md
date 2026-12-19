@@ -49,7 +49,7 @@ A new preset whose ID exists is refused.
 A collection may start with a poster and a background. On the form, write one
 line per image, such as `Christmas poster: <link>`:
 
-- Link an image on TMDB, ThePosterDB, fanart.tv or TheTVDB, as the
+- Link an image on TMDB, ThePosterDB, fanart.tv, TheTVDB or Mediux, as the
   [sources](sources.md) describe.
 - Or attach a JPEG or PNG you made or may share, up to 5 MB: posters 2:3 and
   at least 1000×1500, backgrounds 16:9 and at least 1280×720. The bot stores

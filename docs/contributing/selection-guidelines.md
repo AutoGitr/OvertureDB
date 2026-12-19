@@ -8,7 +8,7 @@ description: What makes a poster, background, season poster or theme acceptable.
 
 ## General rules
 
-- **Source**: TMDB first; ThePosterDB suits franchise and collection sets.
+- **Source**: TMDB first; ThePosterDB and Mediux suit franchise and collection sets.
   Images are public JPEG or PNG links from the [allowed sources](sources.md);
   files from your own device cannot be contributed.
 - **Resolution**: the higher the better, without compromising the rest; at

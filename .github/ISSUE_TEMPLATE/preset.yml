@@ -80,7 +80,7 @@ body:
     attributes:
       label: Images
       description: |
-        One line per image, as `<collection title> poster: <link>` or `<collection title> background: <link>`. Link an image on TMDB, ThePosterDB, fanart.tv or TheTVDB, or attach a JPEG or PNG (posters 2:3, at least 1000x1500; backgrounds 16:9, at least 1280x720), which OvertureDB keeps.
+        One line per image, as `<collection title> poster: <link>` or `<collection title> background: <link>`. Link an image on TMDB, ThePosterDB, fanart.tv, TheTVDB or Mediux, or attach a JPEG or PNG (posters 2:3, at least 1000x1500; backgrounds 16:9, at least 1280x720), which OvertureDB keeps.
       placeholder: "Christmas poster: <attach or link>"
 
   - type: checkboxes
