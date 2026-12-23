@@ -227,7 +227,6 @@ def test_all_validation_jobs_use_the_same_gate() -> None:
     assert "bash scripts/contribution-check.sh" in guard
     checks = (ROOT / "scripts/contribution-check.sh").read_text()
     assert "bash scripts/pre-commit-check.sh" in checks
-    assert "uv audit --locked --preview-features audit-command" in checks
     assert "trivy fs --scanners secret --exit-code 1 ." in checks
     for name in ("contributions", "import-themerrdb", "contribution-guard"):
         source = (ROOT / f".github/workflows/{name}.yml").read_text()

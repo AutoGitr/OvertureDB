@@ -19,9 +19,7 @@ git config core.hooksPath .githooks         # run it on every commit
 It checks the lockfile, Ruff, strict Pyright, ty, pytest, workflow invariants and
 every entry. Every statement and branch of `schema/` and `scripts/` is covered
 by a test, and the gate fails below 100%; remove code that no input can reach
-instead of excluding it. After changing dependencies, also run
-`uv audit --locked --preview-features audit-command`, which CI runs on pull
-requests and weekly.
+instead of excluding it.
 
 ## Optional network checks
 

@@ -59,9 +59,9 @@ or metadata before approving.
 
 Approval re-applies the contribution to the current `main` in an isolated
 checkout and checks it still matches the preview. The full Contribution Guard
-(tests, lint, types, catalog validation, dependency audit and secret scan)
-must pass before a signed commit lands on `main` and the issue closes; a
-failure publishes nothing. ThemerrDB imports pass the same gate.
+(tests, lint, types, catalog validation and secret scan) must pass before a
+signed commit lands on `main` and the issue closes; a failure publishes
+nothing. ThemerrDB imports pass the same gate.
 
 - If `main` moves during validation, the change is rebuilt and rechecked up
   to three times.
