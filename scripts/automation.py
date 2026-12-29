@@ -213,14 +213,21 @@ def _check_art(
 ) -> list[str]:
     """Reject what Catalog Health would report about *art*, and return its warnings.
 
-    Each link comes with its kind. All of it must be reachable; what was not
-    *reviewed* before must follow the 1% rule, and is warned about below the
-    recommended resolution.
+    Each link comes with its kind. What was *reviewed* before is left to Catalog
+    Health, so an image host refusing it does not hold up an unrelated change.
+    The rest must be reachable and follow the 1% rule, and is warned about below
+    the recommended resolution.
     """
     warnings: list[str] = []
-    for kind, url in sorted(set(art)):
-        size = check_art_url(url)
-        if url in reviewed or size is None:
+    for kind, url in sorted({(kind, url) for kind, url in art if url not in reviewed}):
+        try:
+            size = check_art_url(url)
+        except (ValueError, OSError) as exc:
+            raise ValueError(
+                f"The {kind} {url} could not be checked ({exc}). "
+                "If it opens in a browser, edit the issue to check again."
+            ) from exc
+        if size is None:
             continue
         if problem := aspect_problem(kind, *size):
             raise ValueError(

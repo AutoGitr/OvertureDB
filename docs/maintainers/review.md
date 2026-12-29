@@ -11,13 +11,17 @@ issues. The bot comments with validation results, the selections and the diff.
 
 ## What the preview checks
 
-Single-entry submissions are rejected for unreachable artwork, new artwork
+Single-entry submissions are rejected for new artwork that is unreachable or
 outside the 1% rule, or a new theme that is removed or private on YouTube or
 shorter than 20 seconds or longer than 10 minutes. They warn about new artwork
 below the recommended resolution, and about a theme whose length YouTube did
-not tell the bot, which is common: check that one yourself. Bulk archives are
-not fetched; Catalog Health reports the same findings for them, except a theme's
-length. Replacing a value or removing an entry requires a reason.
+not tell the bot, which is common: check that one yourself. Values an entry
+already holds and bulk archives are not fetched; Catalog Health reports the same
+findings for them, except a theme's length. An image host sometimes refuses
+GitHub's servers for a while: if the image opens in a browser, run the
+Contributions workflow with the issue number to check again.
+
+Replacing a value or removing an entry requires a reason.
 
 ### Bulk
 

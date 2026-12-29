@@ -3,9 +3,11 @@
 lazy import json
 lazy import socket
 lazy from collections.abc import Callable
+lazy from email.message import Message
 lazy from pathlib import Path
 lazy from typing import Any
 lazy from unittest.mock import MagicMock, patch
+lazy from urllib.error import HTTPError, URLError
 
 lazy import pytest
 
@@ -239,7 +241,7 @@ def test_non_attachment_or_multiple_links_never_download(
 
 
 @patch.object(automation, "check_art_url")
-def test_only_submitted_artwork_must_follow_the_one_percent_rule(
+def test_only_submitted_artwork_is_checked(
     probe: MagicMock,
 ) -> None:
     old = movie_entry()
@@ -247,9 +249,29 @@ def test_only_submitted_artwork_must_follow_the_one_percent_rule(
     sizes = {old.get("poster_url"): (1000, 1000), new["background_url"]: (1920, 1080)}
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == []
-    assert probe.call_count == 2
+    probe.assert_called_once_with(new["background_url"])
     with pytest.raises(ValueError, match="1% rule"):
         automation.check_submission(new, None)
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        HTTPError(tmdb("new"), 403, "Forbidden", Message(), None),
+        URLError("timed out"),
+        ValueError("Artwork response is not a JPEG or PNG image"),
+    ],
+)
+def test_artwork_that_cannot_be_checked_is_named(refusal: Exception) -> None:
+    old = movie_entry()
+    new = movie_entry(background_url=tmdb("new"))
+    with (
+        patch.object(automation, "check_art_url", side_effect=refusal),
+        pytest.raises(ValueError, match="edit the issue to check again") as raised,
+    ):
+        automation.check_submission(new, old)
+    assert f"The background {tmdb('new')} could not be checked" in str(raised.value)
+    assert str(refusal) in str(raised.value)
 
 
 @patch.object(automation, "check_art_url")
