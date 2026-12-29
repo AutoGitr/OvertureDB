@@ -211,8 +211,9 @@ def test_theme_length_comes_from_the_watch_page(urlopen: MagicMock) -> None:
         == "https://www.youtube.com/watch?v=4xdyx5NVUhI"
     )
     page.read.return_value = b"<html>Sign in</html>"
-    with pytest.raises(catalog.TransientError):
-        catalog.theme_seconds("4xdyx5NVUhI")
+    assert catalog.theme_seconds("4xdyx5NVUhI") is None
+    page.read.side_effect = OSError("reset")
+    assert catalog.theme_seconds("4xdyx5NVUhI") is None
 
 
 @patch.object(health, "entry_findings")

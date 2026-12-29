@@ -501,7 +501,8 @@ def extract_youtube_id(value: object) -> str | None:
     return None
 
 
-def _watch_url(youtube_id: str) -> str:
+def watch_url(youtube_id: str) -> str:
+    """Return the address of a video's page."""
     return f"https://www.youtube.com/watch?{urlencode({'v': youtube_id})}"
 
 
@@ -510,7 +511,7 @@ def theme_problem(youtube_id: str) -> str | None:
     try:
         _youtube(
             "https://www.youtube.com/oembed?"
-            + urlencode({"format": "json", "url": _watch_url(youtube_id)})
+            + urlencode({"format": "json", "url": watch_url(youtube_id)})
         )
     except HTTPError as exc:
         return (
@@ -521,15 +522,17 @@ def theme_problem(youtube_id: str) -> str | None:
     return None
 
 
-def theme_seconds(youtube_id: str) -> int:
-    """Read how long a video is from its YouTube watch page.
+def theme_seconds(youtube_id: str) -> int | None:
+    """Read how long a video is from its YouTube watch page, or None if unknown.
 
-    Raises:
-        TransientError: When YouTube did not answer or did not say.
+    YouTube often shows a cloud server a sign-in page instead of the video.
     """
-    if match := _LENGTH_SECONDS.search(_youtube(_watch_url(youtube_id))):
-        return int(match.group(1))
-    raise TransientError("YouTube did not say how long the video is")
+    try:
+        page = _youtube(watch_url(youtube_id))
+    except HTTPError, TransientError:
+        return None
+    match = _LENGTH_SECONDS.search(page)
+    return int(match.group(1)) if match else None
 
 
 def public_https_destination(

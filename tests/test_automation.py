@@ -262,7 +262,7 @@ def test_submitted_artwork_below_the_recommended_resolution_is_a_warning(
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == [
         (
-            f"The background {new['background_url']} is 960x540 is below the "
+            f"The background {new['background_url']}: 960x540 is below the "
             "recommended 1280x720."
         )
     ]
@@ -299,9 +299,13 @@ def test_a_submitted_theme_lasts_20_seconds_to_10_minutes(
         theme_seconds.return_value = seconds
         with pytest.raises(ValueError, match=f"is {seconds} seconds long"):
             automation.check_submission(new, None)
-    theme_seconds.side_effect = TransientError("no length")
-    with pytest.raises(ValueError, match="Edit the issue to check again"):
-        automation.check_submission(new, None)
+    theme_seconds.return_value = None
+    assert automation.check_submission(new, None) == [
+        (
+            "The theme https://www.youtube.com/watch?v=4xdyx5NVUhI: YouTube did not "
+            "say how long it is."
+        )
+    ]
 
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=None))
@@ -363,7 +367,7 @@ def test_a_season_poster_below_the_recommended_resolution_is_flagged(
     plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
     assert plan.headline == "Update show: A Show (2026) (#12)"
     assert plan.preview_body.startswith("> [!WARNING]")
-    assert f"> - The poster {tmdb('s2')} is 800x1200 is below" in plan.preview_body
+    assert f"> - The poster {tmdb('s2')}: 800x1200 is below" in plan.preview_body
     assert tmdb("s1") not in plan.preview_body.split("```diff")[0]
 
 

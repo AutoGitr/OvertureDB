@@ -34,6 +34,7 @@ lazy from scripts.catalog import (
     resolution_warning,
     theme_problem,
     theme_seconds,
+    watch_url,
 )
 lazy from scripts.contribution import (
     Contribution,
@@ -227,7 +228,7 @@ def _check_art(
                 f"See the 1% rule in the selection guidelines: {GUIDELINES}"
             )
         if warning := resolution_warning(kind, *size):
-            warnings.append(f"The {kind} {url} is {warning}.")
+            warnings.append(f"The {kind} {url}: {warning}.")
     return warnings
 
 
@@ -236,10 +237,7 @@ def _warning_section(warnings: list[str]) -> list[str]:
         return []
     lines = [
         "[!WARNING]",
-        (
-            "Below the recommended resolution. Approve only if nothing better exists; "
-            f"see the selection guidelines: {GUIDELINES}"
-        ),
+        (f"Check these before approving; see the selection guidelines: {GUIDELINES}"),
         *(f"- {warning}" for warning in warnings),
     ]
     return ["\n".join(f"> {line}" for line in lines)]
@@ -248,7 +246,8 @@ def _warning_section(warnings: list[str]) -> list[str]:
 def check_submission(entry: Entry, previous: Entry | None) -> list[str]:
     """Reject what Catalog Health would report, and return its warnings.
 
-    A new theme must play and last 20 seconds to 10 minutes.
+    A new theme must play and last 20 seconds to 10 minutes; a length YouTube
+    does not tell is left for the reviewer.
     """
     warnings = _check_art(art_fields(entry), art_urls([previous] if previous else []))
     theme = entry["youtube_id_overturedb"]
@@ -256,13 +255,18 @@ def check_submission(entry: Entry, previous: Entry | None) -> list[str]:
         try:
             if problem := theme_problem(theme):
                 raise ValueError(f"The theme {theme} is {problem} on YouTube.")
-            if problem := theme_length_problem(theme_seconds(theme)):
-                raise ValueError(f"The theme {theme} is {problem}.")
         except TransientError as exc:
             raise ValueError(
                 f"YouTube could not confirm the theme {theme} ({exc}). "
                 "Edit the issue to check again."
             ) from exc
+        seconds = theme_seconds(theme)
+        if seconds is None:
+            warnings.append(
+                f"The theme {watch_url(theme)}: YouTube did not say how long it is."
+            )
+        elif problem := theme_length_problem(seconds):
+            raise ValueError(f"The theme {theme} is {problem}.")
     return warnings
 
 

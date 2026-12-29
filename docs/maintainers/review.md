@@ -13,10 +13,11 @@ issues. The bot comments with validation results, the selections and the diff.
 
 Single-entry submissions are rejected for unreachable artwork, new artwork
 outside the 1% rule, or a new theme that is removed or private on YouTube or
-shorter than 20 seconds or longer than 10 minutes, and warn about new artwork
-below the recommended resolution. Bulk archives are not fetched; Catalog
-Health reports the same findings for them. Replacing a value or removing an
-entry requires a reason.
+shorter than 20 seconds or longer than 10 minutes. They warn about new artwork
+below the recommended resolution, and about a theme whose length YouTube did
+not tell the bot, which is common: check that one yourself. Bulk archives are
+not fetched; Catalog Health reports the same findings for them, except a theme's
+length. Replacing a value or removing an entry requires a reason.
 
 ### Bulk
 
