@@ -38,7 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: uv run --locked python -m scripts.guard
       # Overture's models define presets; a preset or contract change must be
-      # one the released Overture code reads.
+      # one that Overture's main branch reads.
       - name: Checkout Overture
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

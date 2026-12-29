@@ -19,9 +19,8 @@ for you.
 1. Set the **OvertureDB Status** filter to **Incomplete** to find titles that
    need picks. **Auto-advance** in settings moves on as you choose.
 2. Choose artwork and a theme.
-3. Click **Contribute issue** (the GitHub button) on the title, collection or
-   draft, add a reason if you replace existing picks, and submit the
-   prefilled issue.
+3. Click the GitHub badge on the title, collection or draft, add a reason if
+   you replace existing picks, and submit the prefilled issue.
 
 For many titles, use **OvertureDB -> Export selections** and attach the ZIP to
 a [bulk contribution](https://github.com/AutoGitr/OvertureDB/issues/new?template=bulk.yml).

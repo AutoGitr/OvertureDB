@@ -62,7 +62,8 @@ validate existing data and copy it from the sibling Overture checkout:
 uv run python -m scripts.catalog_contract ../OvertureDB
 ```
 
-Submit both repositories' changes together. Raise `SCHEMA_VERSION` or
+Push both repositories' changes together. Each one's CI compares with the
+other's `main`, so rerun the first one's if it ran before the second push. Raise `SCHEMA_VERSION` or
 `PRESET_VERSION` for a change the other side cannot read; add no
 compatibility shims.
 
