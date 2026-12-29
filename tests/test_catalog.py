@@ -481,13 +481,30 @@ def test_image_probe_reads_only_the_header_and_checks_content(
         ("text/html", b"<html>Error"),
         ("image/jpeg", b"<html>Error"),
         ("image/jpeg", b"\xff\xd8\xff\xd9"),
-        ("image/png", image(200, 300)),
+        ("text/html", image(200, 300)),
     ):
         with subtests.test(content_type=content_type, body=body[:12]):
             response.headers.replace_header("Content-Type", content_type)
             response.read.side_effect = [body, b""]
             with pytest.raises(ValueError, match="not a JPEG or PNG image"):
                 catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg")
+
+
+@pytest.mark.parametrize(
+    ("declared", "kind"), [("image/jpeg", "PNG"), ("image/png", "JPEG")]
+)
+@patch.object(catalog, "check_art_destination", MagicMock())
+@patch.object(catalog, "build_opener")
+def test_an_image_served_as_the_other_format_is_accepted(
+    opener: MagicMock, declared: str, kind: str
+) -> None:
+    response = MagicMock()
+    response.headers = Message()
+    response.headers["Content-Type"] = declared
+    response.read.return_value = image(2000, 3000, kind)
+    opener.return_value.open.return_value.__enter__.return_value = response
+    size = catalog.check_art_url("https://theposterdb.com/api/assets/1")
+    assert size == (2000, 3000)
 
 
 @patch.object(catalog, "check_art_destination", MagicMock())

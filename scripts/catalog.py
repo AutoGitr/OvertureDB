@@ -71,14 +71,9 @@ ART_LABELS: frozendict[ArtField, str] = frozendict(
     }
 )
 MAX_PROBE_BYTES = 256 * 1024
-#: The format each accepted content type means, and the bytes its files start with.
-_IMAGE_TYPES = frozendict(
-    {
-        "image/jpeg": ("JPEG", b"\xff\xd8\xff"),
-        "image/jpg": ("JPEG", b"\xff\xd8\xff"),
-        "image/png": ("PNG", b"\x89PNG\r\n\x1a\n"),
-    }
-)
+_IMAGE_TYPES = frozenset({"image/jpeg", "image/jpg", "image/png"})
+#: The bytes the files of each format artwork may have start with.
+_IMAGE_SIGNATURES = frozendict({"JPEG": b"\xff\xd8\xff", "PNG": b"\x89PNG\r\n\x1a\n"})
 _NOT_AN_IMAGE = "Artwork response is not a JPEG or PNG image"
 #: The largest image a preset keeps in the repository.
 MAX_PRESET_IMAGE_BYTES = 5 * 1024 * 1024
@@ -621,7 +616,8 @@ def parse_retry_after(header: str | None, default: float = 2.0) -> float:
 def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
     """Check that *url* serves a JPEG or PNG and return its (width, height).
 
-    The size is None when the header is not within MAX_PROBE_BYTES.
+    The size is None when the header is not within MAX_PROBE_BYTES. The bytes
+    alone tell the format: ThePosterDB serves some PNGs as JPEG and the reverse.
     """
     check_art_destination(url)
     # HTTPS and host validated above; CheckedRedirects validates each redirect.
@@ -637,12 +633,11 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
                 content_type = response.headers.get_content_type()
                 if content_type not in _IMAGE_TYPES:
                     raise ValueError(_NOT_AN_IMAGE)
-                image_format, signature = _IMAGE_TYPES[content_type]
                 data = b""
                 size = None
                 while len(data) < MAX_PROBE_BYTES and (chunk := response.read(16384)):
                     data += chunk
-                    if size := image_size(data, image_format):
+                    if size := image_size(data, *_IMAGE_SIGNATURES):
                         break
             break
         except HTTPError as exc:
@@ -657,7 +652,8 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
             raise
 
     if size is None and not (
-        data.startswith(signature) and len(data) >= MAX_PROBE_BYTES
+        data.startswith(tuple(_IMAGE_SIGNATURES.values()))
+        and len(data) >= MAX_PROBE_BYTES
     ):
         raise ValueError(_NOT_AN_IMAGE)
     return size

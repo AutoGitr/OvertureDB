@@ -33,5 +33,5 @@ if [ -d ../Overture/src/overture ]; then
     uv run --directory ../Overture --locked python -m scripts.catalog_contract "$PWD" --check
     uv run --directory ../Overture --locked python -m pytest tests/test_release/test_shared_files.py -p no:cacheprovider --no-cov
 else
-    echo "No Overture checkout at ../Overture; skipping the contract drift check."
+    echo "No Overture checkout at ../Overture; Contribution Guard checks the contract and presets against it."
 fi
