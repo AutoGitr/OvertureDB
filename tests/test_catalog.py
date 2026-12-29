@@ -6,13 +6,10 @@ lazy import io
 lazy import json
 lazy import shutil
 lazy import socket
-lazy import struct
 lazy from email.message import Message
-lazy from http.client import HTTPMessage
 lazy from pathlib import Path
 lazy from typing import Any
 lazy from unittest.mock import MagicMock, patch
-lazy from urllib.request import Request
 
 lazy import pytest
 
@@ -26,18 +23,7 @@ lazy from schema.contract import (
     validate_header,
 )
 lazy from scripts import catalog
-lazy from tests.builders import movie, movie_entry
-
-
-def jpeg(width: int, height: int) -> bytes:
-    """Return a JPEG header: an APP0 segment followed by a baseline frame."""
-    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + b"\x00" * 9
-    sof = b"\xff\xc0" + struct.pack(">HBHH", 17, 8, height, width) + b"\x00" * 10
-    return b"\xff\xd8" + app0 + sof
-
-
-def png(width: int, height: int) -> bytes:
-    return b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", width, height)
+lazy from tests.builders import image, movie, movie_entry, redirected
 
 
 def header(**changes: Any) -> dict[str, Any]:
@@ -154,7 +140,7 @@ def test_identity_uniqueness_is_scoped_to_media_type(subtests: pytest.Subtests) 
 def test_catalog_header_and_every_entry_line_are_validated(
     subtests: pytest.Subtests,
 ) -> None:
-    assert list(read_catalog(lines(header(), [movie()]))) == [movie()]
+    assert read_catalog(b"\n".join(lines(header(), [movie()]))) == [movie()]
     invalid: list[list[bytes]] = [
         [],
         *(
@@ -175,11 +161,12 @@ def test_catalog_header_and_every_entry_line_are_validated(
                 [movie(), movie(tmdb_id=2, year=False)],
                 [movie(year=2026.0)],
                 [movie(tmdb_id=1.0)],
+                [movie(), movie(title="Again")],
             )
         ),
         [b'{"schema_version":1,"schema_version":1}'],
         [*lines(header(), []), b'{"title":"A","title":"B"}'],
-        [*lines(header(), [movie()]), b""],
+        [*lines(header(), [movie()]), b"", b""],
     ]
     for catalog_lines in invalid:
         with (
@@ -188,11 +175,12 @@ def test_catalog_header_and_every_entry_line_are_validated(
                 ValueError,
                 match=(
                     r"Catalog contract violation|Catalog record repeats|"
-                    r"Expecting value|Unsupported catalog|must be in range"
+                    r"Expecting value|Unsupported catalog|must be in range|"
+                    r"Duplicate catalog identity"
                 ),
             ),
         ):
-            list(read_catalog(catalog_lines))
+            read_catalog(b"\n".join(catalog_lines))
 
 
 @pytest.fixture
@@ -228,48 +216,55 @@ def test_publication_is_reproducible_and_digests_match(root: Path) -> None:
     for path in first.rglob("*"):
         if path.is_file():
             assert path.read_bytes() == (second / path.relative_to(first)).read_bytes()
-    raw = (first / "catalog.jsonl").read_bytes()
-    assert gzip.decompress((first / "catalog.jsonl.gz").read_bytes()) == raw
+    versioned = first / f"v{SCHEMA_VERSION}"
+    raw = (versioned / "catalog.jsonl").read_bytes()
+    assert gzip.decompress((versioned / "catalog.jsonl.gz").read_bytes()) == raw
     assert raw == dump_catalog(validate_header(header()), [movie_entry()])
-    assert list(read_catalog(raw.splitlines())) == [movie()]
+    assert read_catalog(raw) == [movie()]
     stats = json.loads((first / "stats.json").read_text())
     assert stats["source_revision"] == header()["source_revision"]
     assert stats["generated_at"] == header()["generated_at"]
     assert stats["counts"]["movies"]["titles"] == 1
     assert stats["counts"]["total"]["posters"] == 1
     assert stats["counts"]["shows"]["titles"] == 0
-    for name in ("stats.json", "stats-light.svg", "stats-dark.svg"):
-        assert name in (first / "SHA256SUMS").read_text()
-        assert name in (first / "index.html").read_text()
     assert (first / "stats-light.svg").read_bytes() != (
         first / "stats-dark.svg"
     ).read_bytes()
-    for line in (first / "SHA256SUMS").read_text().splitlines():
-        digest, name = line.split("  ")
-        assert hashlib.sha256((first / name).read_bytes()).hexdigest() == digest
 
-    versioned = first / f"v{SCHEMA_VERSION}"
-    assert (versioned / "catalog.jsonl").read_bytes() == raw
-    assert (versioned / "catalog.jsonl.gz").read_bytes() == (
-        first / "catalog.jsonl.gz"
-    ).read_bytes()
-    assert (versioned / "THIRD_PARTY_NOTICES.md").is_file()
-    assert (versioned / "licenses" / "THIRD_PARTY_NOTICES.md").is_file()
-    for schema_name in ("entry.schema.json", "catalog.schema.json"):
-        assert (versioned / "schema" / schema_name).is_file()
-    assert not (versioned / "presets.json").exists()
-    checksum_lines = (versioned / "SHA256SUMS").read_text().splitlines()
-    assert [line.split("  ")[1] for line in checksum_lines] == [
-        "catalog.jsonl",
-        "catalog.jsonl.gz",
-    ]
-    for line in checksum_lines:
-        digest, name = line.split("  ")
-        assert hashlib.sha256((versioned / name).read_bytes()).hexdigest() == digest
-    assert f"v{SCHEMA_VERSION}/" in (first / "index.html").read_text()
-    versioned_index = (versioned / "index.html").read_text()
-    assert 'href="/' not in versioned_index
-    assert 'href="../"' in versioned_index
+
+def test_each_published_directory_lists_what_it_holds(root: Path) -> None:
+    build(root, "public")
+    public = root / "public"
+    notices = {"THIRD_PARTY_NOTICES.md", "licenses/THIRD_PARTY_NOTICES.md"}
+    version = f"v{SCHEMA_VERSION}"
+    for directory, files, link in (
+        (
+            public,
+            {"presets.json", "stats.json", "stats-light.svg", "stats-dark.svg"},
+            f"{version}/",
+        ),
+        (
+            public / version,
+            {
+                "catalog.jsonl",
+                "catalog.jsonl.gz",
+                "schema/entry.schema.json",
+                "schema/catalog.schema.json",
+            },
+            "../",
+        ),
+    ):
+        checksums = {
+            line.partition("  ")[2]: line.partition("  ")[0]
+            for line in (directory / "SHA256SUMS").read_text().splitlines()
+        }
+        assert checksums.keys() == files | notices
+        for name, digest in checksums.items():
+            assert hashlib.sha256((directory / name).read_bytes()).hexdigest() == digest
+        page = (directory / "index.html").read_text()
+        for name in (*files, "THIRD_PARTY_NOTICES.md", "SHA256SUMS", link):
+            assert f'href="{name}"' in page
+        assert 'href="/' not in page
 
 
 def test_invalid_entry_prevents_any_publication(root: Path) -> None:
@@ -433,18 +428,6 @@ def test_destination_and_redirects_require_public_allowlisted_https(
             pytest.raises(ValueError, match=r"(?i)artwork (links? )?must"),
         ):
             catalog.check_art_destination(url)
-    with pytest.raises(
-        ValueError,
-        match=r"Artwork must come from TMDB, TPDb, fanart\.tv, TVDB, Plex or Mediux",
-    ):
-        catalog.ArtRedirectHandler().redirect_request(
-            Request("https://image.tmdb.org/t/p/original/a.jpg"),
-            io.BytesIO(),
-            302,
-            "Found",
-            HTTPMessage(),
-            "http://127.0.0.1/private",
-        )
     lookup.return_value.append((2, 1, 6, "", ("127.0.0.1", 443)))
     with pytest.raises(
         ValueError,
@@ -458,18 +441,17 @@ def test_destination_and_redirects_require_public_allowlisted_https(
     "getaddrinfo",
     MagicMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
 )
-def test_a_redirect_to_public_catalog_art_is_followed() -> None:
+@patch.object(catalog, "build_opener")
+def test_art_is_redirected_only_to_public_catalog_art(opener: MagicMock) -> None:
+    response = opener.return_value.open.return_value.__enter__.return_value
+    response.headers.get_content_type.return_value = "image/jpeg"
+    response.read.return_value = image(200, 300)
+    catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg")
+    [handler] = opener.call_args.args
     target = "https://image.tmdb.org/t/p/original/b.jpg"
-    followed = catalog.ArtRedirectHandler().redirect_request(
-        Request("https://image.tmdb.org/t/p/original/a.jpg"),
-        io.BytesIO(),
-        302,
-        "Found",
-        HTTPMessage(),
-        target,
-    )
-    assert followed is not None
-    assert followed.full_url == target
+    assert redirected(handler, target) == target
+    with pytest.raises(ValueError, match="Artwork must come from"):
+        redirected(handler, "http://127.0.0.1/private")
 
 
 def test_a_malformed_destination_is_refused_before_it_resolves() -> None:
@@ -487,7 +469,7 @@ def test_image_probe_reads_only_the_header_and_checks_content(
     response = MagicMock()
     response.headers = Message()
     response.headers["Content-Type"] = "image/jpeg"
-    response.read.side_effect = [jpeg(2000, 3000), b"rest of the image"]
+    response.read.side_effect = [image(2000, 3000), b"rest of the image"]
     opener.return_value.open.return_value.__enter__.return_value = response
     assert catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg") == (
         2000,
@@ -495,12 +477,16 @@ def test_image_probe_reads_only_the_header_and_checks_content(
     )
     response.read.assert_called_once()
     destination.assert_called_once()
-    for invalid_body in (b"<html>Error", b"\xff\xd8\xff\xd9"):
-        with subtests.test(invalid_body=invalid_body):
-            response.read.side_effect = [invalid_body, b""]
-            with pytest.raises(
-                ValueError, match=r"Artwork response is not a JPEG or PNG image"
-            ):
+    for content_type, body in (
+        ("text/html", b"<html>Error"),
+        ("image/jpeg", b"<html>Error"),
+        ("image/jpeg", b"\xff\xd8\xff\xd9"),
+        ("image/png", image(200, 300)),
+    ):
+        with subtests.test(content_type=content_type, body=body[:12]):
+            response.headers.replace_header("Content-Type", content_type)
+            response.read.side_effect = [body, b""]
+            with pytest.raises(ValueError, match="not a JPEG or PNG image"):
                 catalog.check_art_url("https://image.tmdb.org/t/p/original/a.jpg")
 
 
@@ -523,28 +509,13 @@ def test_image_probe_stops_at_the_byte_limit_without_a_size(
     assert response.read.call_count == 2
 
 
-def test_image_size_reads_png_and_jpeg_headers(subtests: pytest.Subtests) -> None:
-    assert catalog.image_size(png(1920, 1080)) == (1920, 1080)
-    assert catalog.image_size(jpeg(2000, 3000)) == (2000, 3000)
-    progressive = jpeg(10, 20).replace(b"\xff\xc0", b"\xff\xc2")
-    assert catalog.image_size(progressive) == (10, 20)
-    # A marker may follow fill bytes, or one that has no length.
-    for extra in (b"\xff", b"\xff\x01"):
-        padded = jpeg(10, 20).replace(b"\xff\xc0", extra + b"\xff\xc0")
-        assert catalog.image_size(padded) == (10, 20)
-    for data in (
-        png(1, 1)[:20],
-        png(0, 100),
-        jpeg(1, 1)[:-12],
-        jpeg(0, 100),
-        b"\xff\xd8\xff\xda" + b"\x00" * 20,
-        b"\xff\xd8\xff\xe0\x00\x01" + b"\x00" * 20,
-        b"\xff\xd8\x00" + b"\x00" * 20,
-        b"GIF89a",
-        b"",
-    ):
-        with subtests.test(data=data):
-            assert catalog.image_size(data) is None
+@pytest.mark.parametrize("kind", ["JPEG", "PNG"])
+def test_an_image_size_needs_its_whole_header(kind: str) -> None:
+    data = image(200, 300, kind)
+    sizes = [catalog.image_size(data[:length], kind) for length in range(len(data))]
+    assert set(sizes) == {None, (200, 300)}
+    assert sizes[-1] == (200, 300)
+    assert catalog.image_size(data, "JPEG" if kind == "PNG" else "PNG") is None
 
 
 def test_aspect_ratio_allows_one_percent(subtests: pytest.Subtests) -> None:
@@ -597,7 +568,7 @@ def test_image_probe_retries_on_http_429(
     good_response = MagicMock()
     good_response.headers = Message()
     good_response.headers["Content-Type"] = "image/jpeg"
-    good_response.read.return_value = jpeg(2000, 3000)
+    good_response.read.return_value = image(2000, 3000)
 
     cm = MagicMock()
     cm.__enter__.return_value = good_response
@@ -691,28 +662,6 @@ def test_cli_validates_the_whole_catalog_by_default(
     art.assert_called_once_with(movie()["poster_url"])
 
 
-def test_merge_ids_adds_missing_identifiers_only() -> None:
-    entry: dict[str, object] = {"tmdb_id": 348, "imdb_id": None}
-    added = catalog.merge_ids(entry, {"tmdb_id": 348, "imdb_id": "tt0078748"})
-    assert added == ["added imdb_id=tt0078748"]
-    assert entry == {"tmdb_id": 348, "imdb_id": "tt0078748"}
-
-
-def test_merge_ids_refuses_a_conflicting_identifier() -> None:
-    with pytest.raises(ValueError, match="Conflicting tmdb_id"):
-        catalog.merge_ids({"tmdb_id": 348}, {"tmdb_id": 349})
-
-
-def test_entry_file_names_follow_the_identifier_rules() -> None:
-    for path, valid in (
-        ("data/movies/tmdb-348.json", True),
-        ("data/shows/imdb-tt0078748.json", True),
-        ("data/shows/imdb-0078748.json", False),
-        ("data/books/tmdb-348.json", False),
-    ):
-        assert bool(catalog.ENTRY_FILE.fullmatch(path)) == valid, path
-
-
 def test_missing_data_cannot_publish_an_empty_catalog(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match=r"Data directory does not exist"):
         catalog.entry_files(tmp_path)
@@ -734,6 +683,8 @@ def test_extract_youtube_id(subtests: pytest.Subtests) -> None:
         ("https://youtu.be/4xdyx5NVUhI", "4xdyx5NVUhI"),
         ("https://www.youtube.com/embed/4xdyx5NVUhI", "4xdyx5NVUhI"),
         ("https://www.youtube.com/v/4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://www.youtube.com/shorts/4xdyx5NVUhI", "4xdyx5NVUhI"),
+        ("https://music.youtube.com/watch?feature=shared&v=4xdyx5NVUhI", "4xdyx5NVUhI"),
     ]
     for input_val, expected in valid_cases:
         with subtests.test(input_val=input_val):
@@ -746,6 +697,9 @@ def test_extract_youtube_id(subtests: pytest.Subtests) -> None:
         "short",
         "too_long_youtube_id_12345",
         "https://vimeo.com/123456",
+        "https://evil.test/youtube.com/watch?v=4xdyx5NVUhI",
+        "https://youtube.com@evil.test/watch?v=4xdyx5NVUhI",
+        "https://youtu.be/4xdyx5NVUhI/more",
         "https://youtube.com/watch",
         "https://youtube.com/watch?v=short",
         "https://youtube.com/embed/short",

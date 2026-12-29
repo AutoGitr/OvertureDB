@@ -16,7 +16,7 @@ lazy from typing import Any, NamedTuple, TypedDict
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import urlencode
 
-lazy from schema.contract import Entry, art_source, preset_art_urls
+lazy from schema.contract import Entry
 lazy from scripts.catalog import (
     ROOT,
     TransientError,
@@ -25,6 +25,7 @@ lazy from scripts.catalog import (
     check_art_url,
     entry_files,
     preset_files,
+    preset_provider_art,
     resolution_warning,
     theme_problem,
 )
@@ -125,11 +126,7 @@ class Checked(NamedTuple):
         """What to check of *preset*; the catalog serves its own images itself."""
         return cls(
             title=preset["preset"]["title"],
-            art=[
-                ("poster" if ".poster." in where else "background", url)
-                for where, url in preset_art_urls(preset)
-                if art_source(url) != "overturedb"
-            ],
+            art=preset_provider_art(preset),
             themes=[],
         )
 

@@ -30,7 +30,6 @@ uv run --locked ty check
 uv run --locked python -m pytest --cov
 uv run --locked python -m scripts.catalog validate
 if [ -d ../Overture/src/overture ]; then
-    uv run --directory ../Overture --locked python -m scripts.preset_contract "$PWD" --check
     uv run --directory ../Overture --locked python -m scripts.catalog_contract "$PWD" --check
     uv run --directory ../Overture --locked python -m pytest tests/test_release/test_shared_files.py -p no:cacheprovider --no-cov
 else

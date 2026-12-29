@@ -20,9 +20,10 @@ entry requires a reason.
 
 ### Bulk
 
-A bulk archive adds missing values and keeps imported ThemerrDB themes; from a
-repository admin it also replaces artwork, season posters and OvertureDB
-themes, though identifiers and years are only filled in. One invalid record
+A bulk archive adds missing values, including that a title has no theme, and
+keeps imported ThemerrDB themes; from a repository admin it also replaces
+artwork, season posters and OvertureDB themes, though identifiers and years
+are only filled in. One invalid record
 blocks the whole contribution.
 
 The preview counts entries by outcome (**New entries**, **Filled gaps**,
@@ -36,8 +37,8 @@ changed entries count towards it.
 
 The preview lists what the preset adds and needs (TMDB, MDBList, Radarr or
 Sonarr), shows each image and ends with the file as it will be committed.
-Linked images must be reachable and follow the 1% rule; attached ones are
-re-encoded without metadata. Check that the preset is broadly useful, says
+Linked images must be reachable and follow the 1% rule, with a warning below
+the recommended resolution; attached ones are re-encoded without metadata. Check that the preset is broadly useful, says
 what it adds, and holds only images the contributor may share.
 
 ## Commands

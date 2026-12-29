@@ -1,6 +1,5 @@
 """Validate isolated candidates before publishing, retrying catalog-only races."""
 
-lazy import hashlib
 lazy import tempfile
 lazy from collections.abc import Callable, Mapping
 lazy from pathlib import Path
@@ -10,19 +9,10 @@ lazy from scripts import github
 type Commit = tuple[str, str, Mapping[str, str | bytes], list[str]]
 
 
-def _snapshot(root: Path, additions: Mapping[str, str | bytes]) -> dict[str, str]:
-    tracked = github.run("git", "ls-files", "-z", cwd=root).split("\0")
-    return {
-        name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-        for name in set(tracked)
-        | additions.keys()
-        | {
-            path.relative_to(root).as_posix()
-            for path in (root / "data").rglob("*")
-            if path.is_file()
-        }
-        if name and (root / name).is_file()
-    }
+def _tree(root: Path) -> str:
+    """The Git tree of every file in the checkout *root*, as it is on disk."""
+    github.run("git", "add", "--all", cwd=root)
+    return github.run("git", "write-tree", cwd=root)
 
 
 def validate_candidate(
@@ -43,10 +33,10 @@ def validate_candidate(
             path.write_bytes(content)
         else:
             path.write_text(content, encoding="utf-8", newline="\n")
-    expected = _snapshot(root, additions)
+    expected = _tree(root)
     output = github.run("bash", "scripts/contribution-check.sh", cwd=root, timeout=300)
     print(output)  # ruff: ignore[print] -- Preserve the validation report in Actions logs.
-    if _snapshot(root, additions) != expected:
+    if _tree(root) != expected:
         raise RuntimeError(
             "Contribution Guard modified the candidate; publication stopped"
         )

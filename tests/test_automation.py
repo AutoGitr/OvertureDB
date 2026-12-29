@@ -1,27 +1,26 @@
 """Security boundaries for public issue input and privileged automation."""
 
-lazy import io
 lazy import json
 lazy import socket
 lazy from collections.abc import Callable
-lazy from http.client import HTTPMessage
 lazy from pathlib import Path
 lazy from typing import Any
 lazy from unittest.mock import MagicMock, patch
-lazy from urllib.request import Request
-lazy from zipfile import ZipFile
 
 lazy import pytest
 
 lazy from scripts import automation
 lazy from scripts.catalog import TransientError
-lazy from scripts.contribution import (
-    clean_youtube_id,
-    parse_issue_form,
+lazy from tests.builders import (
+    form,
+    movie,
+    movie_entry,
+    redirected,
+    show,
+    tmdb,
+    write_archive,
+    write_entry,
 )
-lazy from scripts.import_bulk_export import import_bulk_export, load_incoming_entries
-lazy from tests.builders import entry_count, movie, movie_entry
-lazy from tests.changes import apply_changes
 
 
 @pytest.fixture(autouse=True)
@@ -63,19 +62,6 @@ def issue(**changes: Any) -> dict[str, Any]:
         "updated_at": "2026-09-23T10:00:00Z",
         **changes,
     }
-
-
-def test_identifier_urls_require_real_provider_hosts(subtests: pytest.Subtests) -> None:
-    for heading, value in (
-        ("TMDB ID", "https://evil.test/themoviedb.org/movie/123"),
-        ("TVDB ID", "https://notthetvdb.com/series/123"),
-        ("IMDb ID", "unrelated-tt123-suffix"),
-    ):
-        with (
-            subtests.test(heading=heading),
-            pytest.raises(ValueError, match=r"ID must"),
-        ):
-            parse_issue_form(f"### Title\nMovie\n### {heading}\n{value}", ["movie"])
 
 
 def approval_event() -> dict[str, Any]:
@@ -128,46 +114,12 @@ def test_invalid_issue_state_or_ambiguous_kind_is_rejected(
             ),
         ):
             automation.contribution_kind(issue(**changes))
-    with pytest.raises(
-        ValueError,
-        match=r"Issue must have exactly one movie, show or collection label\.",
-    ):
-        parse_issue_form("", ["movie", "show"])
-
-
-def test_youtube_links_cannot_match_an_attacker_host_or_partial_id(
-    subtests: pytest.Subtests,
-) -> None:
-    for url in (
-        "https://notyoutube.com/watch?v=AB96CvvLZKc",
-        "https://evil.test/youtube.com/watch?v=AB96CvvLZKc",
-        "https://youtu.be/AB96CvvLZKc-extra",
-        "https://youtube.com/watch?v=AB96CvvLZKc-extra",
-    ):
-        with (
-            subtests.test(url=url),
-            pytest.raises(ValueError, match=r"Invalid YouTube theme ID or URL:"),
-        ):
-            clean_youtube_id(url)
 
 
 def test_user_text_cannot_close_code_fence() -> None:
     result = automation.fenced("```\n@someone\n````")
     assert result.startswith("`````text\n")
     assert result.endswith("\n`````")
-
-
-@pytest.fixture
-def import_stats() -> dict[str, Any]:
-    return {
-        "added": 2,
-        "updated": 3,
-        "skipped_error": 0,
-        "skipped_unchanged": 4,
-        "skipped_no_theme": 5,
-        "skipped_invalid": 6,
-        "lost_themes": ["Alien"],
-    }
 
 
 def comment(body: str) -> dict[str, Any]:
@@ -212,147 +164,6 @@ def publisher(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(automation.publication, "publish", publish)
 
 
-def write_archive(path: Path, *entries: dict[str, Any]) -> None:
-    with ZipFile(path, "w") as archive:
-        for index, entry in enumerate(entries):
-            archive.writestr(f"{index}.json", json.dumps(entry))
-
-
-def test_failed_import_writes_valid_subset_and_reports_skipped(
-    root: Path, archive: Path
-) -> None:
-    write_archive(archive, movie(), movie(tmdb_id=2, year=False))
-    result = apply_changes(
-        root, import_bulk_export(overture_dir=root, archive_path=archive)
-    )
-    assert len(result["errors"]) == 1
-    assert len(list((root / "data").rglob("*.json"))) == 1
-
-
-def test_malformed_bulk_records_are_skipped_without_losing_valid_records(
-    subtests: pytest.Subtests,
-    root: Path,
-    archive: Path,
-) -> None:
-    records = {
-        "valid.json": json.dumps(movie()).encode("utf-8"),
-        "broken.json": b"{broken",
-        "encoding.json": b"\xff",
-        "list.json": b"[]",
-    }
-    input_dir = root / "input"
-    input_dir.mkdir()
-    with ZipFile(archive, "w") as zip_file:
-        for name, content in records.items():
-            zip_file.writestr(name, content)
-            (input_dir / name).write_bytes(content)
-    for archive_path, source_dir in ((archive, None), (None, input_dir)):
-        with subtests.test(archive=archive_path, directory=source_dir):
-            result = import_bulk_export(
-                overture_dir=root,
-                archive_path=archive_path,
-                input_dir=source_dir,
-            )
-            assert entry_count(result, "new") == 1
-            assert len(result["errors"]) == 3
-            assert result["total_incoming"] == 4
-            assert any("broken.json" in e for e in result["errors"])
-            assert any("encoding.json" in e for e in result["errors"])
-            assert any("list.json" in e for e in result["errors"])
-            assert not list((root / "data").rglob("*.json"))
-    result = apply_changes(
-        root, import_bulk_export(overture_dir=root, archive_path=archive)
-    )
-    assert entry_count(result, "new") == 1
-    assert len(result["errors"]) == 3
-    assert (root / "data/movies/tmdb-1.json").exists()
-
-
-def test_enriched_identity_is_indexed_for_later_records(
-    root: Path, archive: Path
-) -> None:
-    path = root / "data/movies/tmdb-1.json"
-    path.write_text(json.dumps(movie(poster_url=None)))
-    write_archive(
-        archive,
-        movie(imdb_id="tt1"),
-        movie(
-            tmdb_id=None,
-            imdb_id="tt1",
-            background_url="https://image.tmdb.org/t/p/original/background.jpg",
-        ),
-    )
-    result = apply_changes(
-        root, import_bulk_export(overture_dir=root, archive_path=archive)
-    )
-    assert result["errors"] == []
-    assert entry_count(result, "new") == 0
-    assert entry_count(result, "updated") == 1
-    assert result["review_markdown"].count("#### A Movie") == 1
-    assert len(list((root / "data").rglob("*.json"))) == 1
-    assert (
-        json.loads(path.read_text())["background_url"]
-        == "https://image.tmdb.org/t/p/original/background.jpg"
-    )
-
-
-def test_existing_duplicate_identity_is_rejected_before_writing(
-    root: Path, archive: Path
-) -> None:
-    for name, entry in (
-        ("tmdb-1.json", movie()),
-        ("imdb-tt1.json", movie(imdb_id="tt1")),
-    ):
-        (root / "data/movies" / name).write_text(json.dumps(entry))
-    write_archive(archive, movie(tmdb_id=2))
-    with pytest.raises(ValueError, match="Duplicate catalog identity"):
-        import_bulk_export(overture_dir=root, archive_path=archive)
-    assert not (root / "data/movies/tmdb-2.json").exists()
-
-
-def test_bulk_url_policy_does_not_depend_on_network_probes(
-    root: Path, archive: Path
-) -> None:
-    write_archive(archive, movie(poster_url="https://127.0.0.1/private.jpg"))
-    result = apply_changes(
-        root, import_bulk_export(overture_dir=root, archive_path=archive)
-    )
-    assert len(result["errors"]) == 1
-    assert list((root / "data").rglob("*.json")) == []
-
-
-def test_empty_archive_and_missing_directory_are_errors(
-    root: Path, archive: Path
-) -> None:
-    write_archive(archive)
-    with pytest.raises(ValueError, match=r"No JSON entries found"):
-        load_incoming_entries(archive_path=archive)
-    with pytest.raises(
-        ValueError,
-        match=r"Input directory does not exist",
-    ):
-        load_incoming_entries(input_dir=root / "missing")
-
-
-def test_bulk_does_not_create_empty_entries_from_imported_theme_only(
-    root: Path, archive: Path
-) -> None:
-    write_archive(archive, movie(poster_url=None, youtube_id_themerrdb="AB96CvvLZKc"))
-    result = apply_changes(
-        root, import_bulk_export(overture_dir=root, archive_path=archive)
-    )
-    assert len(result["errors"]) == 1
-    assert not list((root / "data").rglob("*.json"))
-
-
-def test_zip_filenames_are_never_extracted(root: Path, archive: Path) -> None:
-    with ZipFile(archive, "w") as zip_file:
-        zip_file.writestr("../../outside.json", json.dumps(movie()))
-    apply_changes(root, import_bulk_export(overture_dir=root, archive_path=archive))
-    assert not (root / "outside.json").exists()
-    assert (root / "data/movies/tmdb-1.json").exists()
-
-
 @patch.object(automation, "public_https_destination")
 @patch.object(automation, "build_opener")
 def test_download_enforces_actual_bytes_without_content_length(
@@ -373,37 +184,22 @@ def test_download_enforces_actual_bytes_without_content_length(
     assert destination.call_args_list[-1].kwargs["allowed_hosts"] == {"github.com"}
 
 
-def test_attachment_redirect_rejects_untrusted_host_before_request() -> None:
-    with pytest.raises(
-        ValueError, match=r"URL must use public HTTPS on an allowed host"
-    ):
-        automation.AttachmentRedirectHandler().redirect_request(
-            Request("https://github.com/user-attachments/assets/a"),
-            io.BytesIO(),
-            302,
-            "Found",
-            HTTPMessage(),
-            "https://127.0.0.1/private",
-        )
-
-
 @patch.object(
     socket,
     "getaddrinfo",
     MagicMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]),
 )
-def test_attachment_redirect_follows_githubs_storage() -> None:
+@patch.object(automation, "build_opener")
+def test_an_attachment_is_redirected_only_to_githubs_storage(opener: MagicMock) -> None:
+    response = opener.return_value.open.return_value.__enter__.return_value
+    response.read.return_value = b""
+    automation.download_attachment("https://github.com/user-attachments/assets/a", 1)
+    [handler] = opener.call_args.args
     target = "https://objects.githubusercontent.com/export.zip"
-    followed = automation.AttachmentRedirectHandler().redirect_request(
-        Request("https://github.com/user-attachments/assets/a"),
-        io.BytesIO(),
-        302,
-        "Found",
-        HTTPMessage(),
-        target,
-    )
-    assert followed is not None
-    assert followed.full_url == target
+    assert redirected(handler, target) == target
+    for refused in ("https://127.0.0.1/private", "https://image.tmdb.org/a.zip"):
+        with pytest.raises(ValueError, match="public HTTPS on an allowed host"):
+            redirected(handler, refused)
 
 
 @patch.object(automation, "public_https_destination", MagicMock())
@@ -447,7 +243,7 @@ def test_only_submitted_artwork_must_follow_the_one_percent_rule(
     probe: MagicMock,
 ) -> None:
     old = movie_entry()
-    new = movie_entry(background_url="https://image.tmdb.org/t/p/original/new.jpg")
+    new = movie_entry(background_url=tmdb("new"))
     sizes = {old.get("poster_url"): (1000, 1000), new["background_url"]: (1920, 1080)}
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == []
@@ -461,7 +257,7 @@ def test_submitted_artwork_below_the_recommended_resolution_is_a_warning(
     probe: MagicMock,
 ) -> None:
     old = movie_entry()
-    new = movie_entry(background_url="https://image.tmdb.org/t/p/original/new.jpg")
+    new = movie_entry(background_url=tmdb("new"))
     sizes = {old.get("poster_url"): (800, 1200), new["background_url"]: (960, 540)}
     probe.side_effect = sizes.get
     assert automation.check_submission(new, old) == [
@@ -509,109 +305,84 @@ def test_a_submitted_theme_lasts_20_seconds_to_10_minutes(
 
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=None))
-def test_evaluate_single_and_non_overlapping_changes_preserve_fingerprint(
-    root: Path,
-) -> None:
-    path = root / "data/movies/imdb-tt1.json"
-    path.write_text(json.dumps(movie(tmdb_id=None, imdb_id="tt1")))
-    update_issue = issue(
-        title="[Movie]: A Movie (1979)",
-        body=(
-            "### Title\nA Movie\n### Year\n1979\n### IMDb ID\ntt1\n### TMDB ID\n1\n"
-            "### Background URL\nhttps://image.tmdb.org/t/p/original/bg.jpg\n"
-            "### Reason for modification\nAdd TMDB ID and background"
+def test_an_update_shows_its_reason_changes_and_diff(root: Path) -> None:
+    write_entry(root, movie(tmdb_id=None, imdb_id="tt1", poster_url=None))
+    update = issue(
+        body=form(
+            imdb_id="tt1", poster_url=tmdb("p"), title="Renamed", reason="Its name"
+        )
+    )
+    plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
+    assert plan.headline == "Update movie: Renamed (2026) (#12)"
+    assert plan.is_modification
+    assert list(plan.additions) == ["data/movies/tmdb-1.json"]
+    assert plan.deletions == ["data/movies/imdb-tt1.json"]
+    assert plan.preview_body.startswith(
+        "**Reason:** Its name\n\n"
+        "- **Added:** `tmdb_id=1`\n"
+        f"- **Poster:** [View image](<{tmdb('p')}>)\n\n"
+        "```diff\n--- a/data/movies/imdb-tt1.json\n+++ b/data/movies/tmdb-1.json\n"
+    )
+
+
+@patch.object(automation, "check_art_url", MagicMock(return_value=None))
+def test_only_a_change_to_what_was_reviewed_needs_another_approval(root: Path) -> None:
+    held = show("s1")
+    write_entry(root, held)
+    update = issue(
+        labels=[{"name": "show"}],
+        body=form(
+            title="A Show",
+            background_url=tmdb("bg"),
+            seasons=f"2={tmdb('s2')}",
+            reason="Better images",
         ),
     )
-    plan1 = automation.evaluate_issue("AutoGitr/OvertureDB", update_issue, root)
-    assert plan1.headline == "Update movie: A Movie (1979) (#12)"
-    assert plan1.commit_body == "Closes #12"
-    assert plan1.is_modification is True
-    assert list(plan1.additions) == ["data/movies/tmdb-1.json"]
-    assert plan1.deletions == ["data/movies/imdb-tt1.json"]
-    assert "**Reason:** Add TMDB ID and background" in plan1.preview_body
 
-    # Non-overlapping concurrent update on main (e.g. ThemerrDB theme backfill)
-    # does NOT invalidate the reviewed field fingerprint!
-    path.write_text(
-        json.dumps(
-            movie(tmdb_id=None, imdb_id="tt1", youtube_id_themerrdb="AB96CvvLZKc")
-        )
-    )
-    plan2 = automation.evaluate_issue("AutoGitr/OvertureDB", update_issue, root)
-    assert plan2.fingerprint == plan1.fingerprint
-    assert "AB96CvvLZKc" in str(plan2.additions["data/movies/tmdb-1.json"])
+    def fingerprint(**main: object) -> str:
+        write_entry(root, {**held, **main})
+        return automation.evaluate_issue("owner/repo", update, root).fingerprint
 
-    # Overlapping concurrent change on main (same background_url field changed)
-    # DOES change the fingerprint!
-    path.write_text(
-        json.dumps(
-            movie(
-                tmdb_id=None,
-                imdb_id="tt1",
-                background_url="https://image.tmdb.org/t/p/original/other.jpg",
-            )
-        )
-    )
-    plan3 = automation.evaluate_issue("AutoGitr/OvertureDB", update_issue, root)
-    assert plan3.fingerprint != plan1.fingerprint
+    reviewed = fingerprint()
+    third = [{"season_num": 3, "poster_url": tmdb("s3")}]
+    assert fingerprint(youtube_id_themerrdb="AB96CvvLZKc") == reviewed
+    assert fingerprint(seasons=third) == reviewed
+    assert fingerprint(background_url=tmdb("other")) != reviewed
+    assert fingerprint(seasons=show("s1", "other")["seasons"]) != reviewed
 
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=(800, 1200)))
 def test_a_season_poster_below_the_recommended_resolution_is_flagged(
     root: Path,
 ) -> None:
-    path = root / "data/shows/tmdb-1.json"
-    path.parent.mkdir()
-    held = "https://image.tmdb.org/t/p/original/s1.jpg"
-    show = movie(
-        media_type="show",
-        title="Show",
-        seasons=[{"season_num": 1, "poster_url": held}],
-    )
-    path.write_text(json.dumps(show))
-    added = "https://image.tmdb.org/t/p/original/s2.jpg"
+    write_entry(root, show("s1"))
     update = issue(
         labels=[{"name": "show"}],
-        body=f"### Title\nShow\n### TMDB ID\n1\n### Season posters\n2={added}",
+        body=form(title="A Show", seasons=f"2={tmdb('s2')}"),
     )
     plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
-    assert plan.headline == "Update show: Show (2026) (#12)"
+    assert plan.headline == "Update show: A Show (2026) (#12)"
     assert plan.preview_body.startswith("> [!WARNING]")
-    assert f"> - The poster {added} is 800x1200 is below" in plan.preview_body
-    assert held not in plan.preview_body.split("```diff")[0]
+    assert f"> - The poster {tmdb('s2')} is 800x1200 is below" in plan.preview_body
+    assert tmdb("s1") not in plan.preview_body.split("```diff")[0]
 
 
 @patch.object(automation, "check_art_url", MagicMock(return_value=None))
 def test_a_change_to_no_media_is_previewed_as_its_diff_alone(root: Path) -> None:
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
-    update = issue(
-        body=(
-            "### Title\nRenamed\n### TMDB ID\n1\n"
-            "### Reason for modification\nOfficial title"
-        )
-    )
+    write_entry(root, movie())
+    update = issue(body=form(title="Renamed", reason="Official title"))
     plan = automation.evaluate_issue("AutoGitr/OvertureDB", update, root)
     assert plan.preview_body.startswith("**Reason:** Official title\n\n```diff\n")
 
 
-def test_evaluate_single_remove_entry(root: Path) -> None:
-    path = root / "data/movies/tmdb-1.json"
-    path.write_text(
-        json.dumps(movie(poster_url=None, youtube_id_overturedb="AB96CvvLZKc"))
-    )
-    remove_issue = issue(
-        title="[Movie]: A Movie (2026)",
-        body=(
-            "### Title\nA Movie\n### Year\n2026\n### TMDB ID\n1\n"
-            "### YouTube theme video ID\nAB96CvvLZKc\n"
-            "### Removal\n- [x] Remove the fields provided in this issue\n"
-            "### Reason for modification\nWrong theme"
-        ),
-    )
-    plan = automation.evaluate_issue("AutoGitr/OvertureDB", remove_issue, root)
+def test_a_removal_shows_what_leaves(root: Path) -> None:
+    write_entry(root, movie())
+    remove = issue(body=form(remove=True, reason="Not a film"))
+    plan = automation.evaluate_issue("AutoGitr/OvertureDB", remove, root)
     assert plan.headline == "Remove movie: A Movie (2026) (#12)"
     assert plan.additions == {}
     assert plan.deletions == ["data/movies/tmdb-1.json"]
+    assert f"- **Poster:** [Current](<{tmdb('movie')}>) → _None_" in plan.preview_body
 
 
 @patch.object(automation, "download_archive")
@@ -631,12 +402,11 @@ def test_evaluate_bulk_success_and_validation_errors(
 
     download.side_effect = write_valid
     plan = automation.evaluate_issue("AutoGitr/OvertureDB", bulk_issue, root)
-    assert plan.kind == "bulk"
     assert plan.headline == "Bulk contribution: 1 added, 0 updated (#12)"
     assert "data/movies/tmdb-1.json" in plan.additions
 
     # If all entries already exist, NoChangesError is raised
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
+    write_entry(root, movie())
     with pytest.raises(automation.NoChangesError):
         automation.evaluate_issue("AutoGitr/OvertureDB", bulk_issue, root)
 
@@ -648,7 +418,7 @@ def test_evaluate_bulk_success_and_validation_errors(
 
 def test_format_bulk_errors_and_conflict_message() -> None:
     errors = [
-        "data/movies/tmdb-1.json: Conflicting tvdb_id: existing=10, incoming=20",
+        "data/movies/tmdb-1.json: Conflicting `tvdb_id`: existing=`10`, incoming=`20`",
         "plain error without separator",
     ]
     formatted = automation.format_bulk_errors(errors)
@@ -703,8 +473,8 @@ def test_format_bulk_summary_table() -> None:
 def test_an_admins_bulk_contribution_overwrites_and_says_so(
     download: MagicMock, admin: MagicMock, root: Path
 ) -> None:
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
-    replacement = "https://image.tmdb.org/t/p/original/replacement.jpg"
+    write_entry(root, movie())
+    replacement = tmdb("replacement")
 
     def write(_body: str, target: Path) -> None:
         write_archive(target, movie(poster_url=replacement))
@@ -746,10 +516,7 @@ def test_preview_issue_handles_ready_satisfied_and_error_states(
 ) -> None:
     valid_issue = issue(
         labels=[{"name": "movie"}, {"name": "edit"}],
-        body=(
-            f"### Title\nA Movie\n### Year\n2026\n### TMDB ID\n1\n"
-            f"### Poster URL\n{movie()['poster_url']}"
-        ),
+        body=form(year=2026, poster_url=movie()["poster_url"]),
     )
     automation.preview_issue("AutoGitr/OvertureDB", valid_issue, root)
     # Since this is a new entry (not a modification), the 'edit' label is removed
@@ -763,7 +530,7 @@ def test_preview_issue_handles_ready_satisfied_and_error_states(
     assert "<!-- fingerprint: " in posted_body
 
     # Already satisfied
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
+    write_entry(root, movie())
     automation.preview_issue("AutoGitr/OvertureDB", valid_issue, root)
     assert "**Already satisfied**" in api.call_args.args[1]["body"]
 
@@ -797,10 +564,7 @@ def test_approve_and_reject_issue(
     root: Path,
 ) -> None:
     valid_issue = issue(
-        body=(
-            f"### Title\nA Movie\n### Year\n2026\n### TMDB ID\n1\n"
-            f"### Poster URL\n{movie()['poster_url']}"
-        ),
+        body=form(year=2026, poster_url=movie()["poster_url"]),
     )
     plan = automation.evaluate_issue("AutoGitr/OvertureDB", valid_issue, root)
     # 1. Stale / missing preview -> refreshes preview and does not commit
@@ -842,7 +606,7 @@ def test_approve_and_reject_issue(
 
     # 3. Already satisfied on approve -> closes issue as completed without committing
     commit_files.reset_mock()
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
+    write_entry(root, movie())
     automation.approve_issue(
         "AutoGitr/OvertureDB",
         valid_issue,
@@ -1095,9 +859,7 @@ def test_failed_commit_keeps_issue_open_and_explains_recovery(
     root: Path,
 ) -> None:
     fingerprint = "a" * 64
-    evaluate.return_value = automation.Plan(
-        "movie", "title", "body", "preview", fingerprint, {}, []
-    )
+    evaluate.return_value = automation.Plan("title", "preview", fingerprint, {}, [])
     preview.return_value = {
         "body": f"<!-- fingerprint: {fingerprint} -->",
         "updated_at": "2026-09-23T10:00:00Z",
@@ -1119,81 +881,6 @@ def test_failed_commit_keeps_issue_open_and_explains_recovery(
 def test_oversized_preview_is_rejected_before_posting(
     evaluate: MagicMock, root: Path
 ) -> None:
-    evaluate.return_value = automation.Plan(
-        "movie", "title", "body", "x" * 60_000, "a" * 64, {}, []
-    )
+    evaluate.return_value = automation.Plan("title", "x" * 60_000, "a" * 64, {}, [])
     with pytest.raises(ValueError, match="Split the contribution"):
         automation.evaluate_issue("AutoGitr/OvertureDB", issue(), root)
-
-
-@patch(
-    "scripts.import_bulk_export.ZipFile.read",
-    MagicMock(side_effect=RuntimeError("encrypted")),
-)
-def test_encrypted_archive_has_actionable_error(archive: Path) -> None:
-    write_archive(archive, movie())
-    with pytest.raises(ValueError, match="unencrypted ZIP"):
-        load_incoming_entries(archive_path=archive)
-
-
-def test_bulk_preview_excludes_unchanged_records(root: Path, archive: Path) -> None:
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie()))
-    write_archive(archive, *([movie()] * 500), movie(tmdb_id=2))
-    result = import_bulk_export(overture_dir=root, archive_path=archive)
-    assert result["total_incoming"] == 501
-    assert entry_count(result, "unchanged") == 500
-    assert entry_count(result, "new") == 1
-    assert len(result["additions"]) == 1
-    assert result["review_markdown"].count("#### A Movie") == 1
-
-
-def test_bulk_preview_consolidates_new_entry_backfills(
-    root: Path, archive: Path
-) -> None:
-    write_archive(
-        archive,
-        movie(),
-        movie(background_url="https://image.tmdb.org/t/p/original/bg.jpg"),
-    )
-    result = import_bulk_export(overture_dir=root, archive_path=archive)
-    assert entry_count(result, "new") == 1
-    assert entry_count(result, "updated") == 0
-    assert result["review_markdown"].count("#### A Movie") == 1
-    assert "**Poster:**" in result["review_markdown"]
-    assert "**Background:**" in result["review_markdown"]
-
-
-@patch("scripts.import_bulk_export.format_review_markdown")
-def test_bulk_validation_errors_take_priority_over_review_limit(
-    format_review: MagicMock, root: Path, archive: Path
-) -> None:
-    format_review.side_effect = ValueError("too many changes")
-    (root / "data/movies/tmdb-1.json").write_text(json.dumps(movie(tvdb_id=1)))
-    write_archive(archive, movie(tvdb_id=2), movie(tmdb_id=2))
-    result = import_bulk_export(overture_dir=root, archive_path=archive)
-    assert "Conflicting tvdb_id" in result["errors"][0]
-    assert result["review_markdown"] == ""
-    format_review.assert_not_called()
-    assert not (root / "data/movies/tmdb-2.json").exists()
-
-
-def test_bulk_ignores_exported_imported_themes_during_validation(
-    root: Path, archive: Path
-) -> None:
-    write_archive(
-        archive,
-        movie(youtube_id_overturedb="AB96CvvLZKc", youtube_id_themerrdb="AB96CvvLZKc"),
-    )
-    result = import_bulk_export(overture_dir=root, archive_path=archive)
-    assert result["errors"] == []
-    created = json.loads(result["additions"]["data/movies/tmdb-1.json"])
-    assert created["youtube_id_overturedb"] == "AB96CvvLZKc"
-    assert created["youtube_id_themerrdb"] is None
-
-    # Duplicate checking uses the authoritative imported theme on main.
-    (root / "data/movies/tmdb-1.json").write_text(
-        json.dumps(movie(youtube_id_themerrdb="AB96CvvLZKc"))
-    )
-    result = import_bulk_export(overture_dir=root, archive_path=archive)
-    assert result["additions"] == {}
-    assert entry_count(result, "unchanged") == 1

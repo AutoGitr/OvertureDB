@@ -38,8 +38,8 @@ A new preset whose ID exists is refused.
   active dates. Display, art, themes, separators, requests, labels and Radarr
   and Sonarr tags follow the installer's own defaults.
 - **Smart exactly where Plex can test everything itself**, such as genres or
-  decades. Lists, TMDB sources and TMDB-only facts make it regular; the check
-  names the choice that differs.
+  decades. Lists, TMDB sources and TMDB-only facts make it regular; the bot
+  sets the choice.
 - **Criteria per media type** in a custom set, each making only the media
   types it names.
 - At most 50 collections and 10 groups.

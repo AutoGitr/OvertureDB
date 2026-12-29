@@ -1,4 +1,4 @@
-"""Import a bulk export: fill what entries lack, or for an admin, replace them.
+"""Import a bulk export: fill what entries lack, or for an admin, replace it.
 
 Every contribution adds new entries and fills empty identifiers, years, art,
 season posters and OvertureDB themes. An admin's contribution also replaces
@@ -19,20 +19,19 @@ lazy from schema.contract import (
     ENTRY_FOLDERS,
     IDENTITY_FIELDS,
     Entry,
-    SeasonEntry,
     is_object,
+    season_posters,
     validate_entry,
 )
 lazy from scripts.catalog import (
     ART_LABELS,
     EntryIndex,
     entry_path,
-    merge_ids,
+    has_media,
+    merge_entry,
     new_entry,
     planned_file_changes,
 )
-
-ROOT = Path(__file__).resolve().parents[1]
 
 MAX_ARCHIVE_ENTRIES = 100_000
 MAX_SINGLE_ENTRY_BYTES = 1 * 1024 * 1024  # 1 MB
@@ -63,60 +62,69 @@ MEDIA_KINDS = frozenset({"posters", "backgrounds", "season posters", "themes"})
 type Effect = Literal["added", "filled", "replaced"]
 #: How a change lands: in a new entry, in an empty field, or over a held value.
 EFFECTS: tuple[Effect, ...] = ("added", "filled", "replaced")
-#: The theme field contributions set; ``youtube_id_themerrdb`` is the importer's.
-THEME_FIELD: Literal["youtube_id_overturedb"] = "youtube_id_overturedb"
+#: What a change shows in place of a theme for a title that has none.
+NO_THEME = "No theme"
 
 
 @dataclass(frozen=True, slots=True)
 class Change:
-    """One value a contribution sets on an entry."""
+    """One value a contribution changes on an entry."""
 
     kind: str
     label: str
-    new: str | int
+    #: The value it sets, ``None`` when it removes one.
+    new: object
     #: The value it replaces, ``None`` when the field was empty.
-    old: str | int | None = None
+    old: object = None
 
 
-def _season_posters(entry: Entry) -> dict[int, str]:
-    """An entry's season posters by season number."""
-    return {
-        season["season_num"]: season["poster_url"]
-        for season in entry.get("seasons", [])
-    }
+def entry_changes(existing: Entry | None, updated: Entry | None) -> list[Change]:
+    """What changes from *existing* to *updated*, where ``None`` is no entry.
 
-
-def entry_changes(existing: Entry | None, updated: Entry) -> list[Change]:
-    """What *updated* sets that *existing* lacks or holds otherwise.
-
-    A new entry's identifiers and year name it, so they are not changes.
+    Artwork, season posters and the OvertureDB theme, and the identifiers and
+    year an entry lacked. A new entry's name it, so they are not changes.
     """
-    changes: list[Change] = []
-    if existing:
-        changes.extend(
-            # ty: ignore[invalid-argument-type] -- it widens .get() over mixed keys to any value
-            Change("identifiers", name, value)
-            for name in IDENTITY_FIELDS
-            if existing.get(name) is None and (value := updated.get(name)) is not None
-        )
-        if existing.get("year") is None and (year := updated.get("year")) is not None:
-            changes.append(Change("release years", "year", year))
-    for name in ART_FIELDS:
-        old = existing and existing.get(name)
-        if (new := updated.get(name)) and new != old:
-            kind = "backgrounds" if name == "background_url" else "posters"
-            # ty: ignore[invalid-argument-type] -- it widens .get() over mixed keys to any value
-            changes.append(Change(kind, ART_LABELS[name], new, old))
-    held = _season_posters(existing) if existing else {}
-    changes.extend(
-        Change("season posters", f"Season {number} poster", new, held.get(number))
-        for number, new in _season_posters(updated).items()
-        if new != held.get(number)
-    )
-    old_theme = existing and existing[THEME_FIELD]
-    if (theme := updated[THEME_FIELD]) and theme != old_theme:
-        changes.append(Change("themes", "Theme", theme, old_theme))
-    return changes
+    old: dict[str, object] = {**existing} if existing else {}
+    new: dict[str, object] = {**updated} if updated else {}
+    held = season_posters(existing) if existing else {}
+    given = season_posters(updated) if updated else {}
+    now_none = new.get("no_theme") and not old.get("no_theme")
+    values = [
+        *(
+            (
+                "backgrounds" if name == "background_url" else "posters",
+                ART_LABELS[name],
+                old.get(name),
+                new.get(name),
+            )
+            for name in ART_FIELDS
+        ),
+        *(
+            (
+                "season posters",
+                f"Season {number} poster",
+                held.get(number),
+                given.get(number),
+            )
+            for number in sorted(held | given)
+        ),
+        (
+            "themes",
+            "Theme",
+            old.get("youtube_id_overturedb"),
+            new.get("youtube_id_overturedb") or (NO_THEME if now_none else None),
+        ),
+    ]
+    filled = [
+        Change("release years" if name == "year" else "identifiers", name, new[name])
+        for name in (*IDENTITY_FIELDS, "year")
+        if old and new.get(name) is not None and old.get(name) is None
+    ]
+    return filled + [
+        Change(kind, label, after, before)
+        for kind, label, before, after in values
+        if before != after
+    ]
 
 
 def entry_outcome(existing: Entry | None, changes: list[Change]) -> Outcome:
@@ -146,37 +154,40 @@ class ReviewItem:
     changes: list[Change] = field(default_factory=list[Change])
 
 
-def _image(url: object, text: str = "View image") -> str:
-    return f"[{text}](<{escape(str(url))}>)"
+def _link(kind: str, value: object, text: str | None = None) -> str:
+    if value is None:
+        return "_None_"
+    if kind != "themes":
+        return f"[{text or 'View image'}](<{escape(str(value))}>)"
+    if value == NO_THEME:
+        return NO_THEME
+    video = f"https://www.youtube.com/watch?v={value}"
+    return f"[{text}]({video})" if text else f"[Watch video]({video}) (`{value}`)"
 
 
-def _video(youtube_id: object, text: str = "Watch video") -> str:
-    return f"[{text}](https://www.youtube.com/watch?v={youtube_id})"
-
-
-def _change_line(change: Change) -> str:
-    link = _video if change.kind == "themes" else _image
-    if change.old is None:
-        shown = link(change.new)
-        if change.kind == "themes":
-            shown += f" (`{change.new}`)"
-    else:
-        shown = f"{link(change.old, 'Current')} → {link(change.new, 'New')}"
-    return f"- **{change.label}:** {shown}"
+def change_lines(changes: list[Change]) -> list[str]:
+    """Render *changes* as a list: what was filled in, then each link."""
+    lines: list[str] = []
+    if filled := [f"{c.label}={c.new}" for c in changes if c.kind not in MEDIA_KINDS]:
+        lines.append(f"- **Added:** `{', '.join(filled)}`")
+    for change in changes:
+        if change.kind not in MEDIA_KINDS:
+            continue
+        shown = (
+            _link(change.kind, change.new)
+            if change.old is None
+            else f"{_link(change.kind, change.old, 'Current')} → "
+            f"{_link(change.kind, change.new, 'New')}"
+        )
+        lines.append(f"- **{change.label}:** {shown}")
+    return lines
 
 
 def _item_lines(item: ReviewItem) -> list[str]:
     year = f" ({item.year})" if item.year else ""
     title = escape(item.title).replace("\n", " ").replace("\r", " ")
     title = title.replace("@", "&#64;").replace("[", "&#91;")
-    lines = [f"#### {title}{year}"]
-    if added := [
-        f"{c.label}={c.new}" for c in item.changes if c.kind not in MEDIA_KINDS
-    ]:
-        lines.append(f"- **Added:** `{', '.join(added)}`")
-    lines.extend(_change_line(c) for c in item.changes if c.kind in MEDIA_KINDS)
-    lines.append("")
-    return lines
+    return [f"#### {title}{year}", *change_lines(item.changes), ""]
 
 
 def format_review_markdown(
@@ -225,100 +236,21 @@ def format_review_markdown(
     return markdown
 
 
-def _merge_seasons(
-    existing: Entry, incoming: Entry, *, overwrite: bool
-) -> list[SeasonEntry] | None:
-    """A show's season posters with the incoming ones it lacks, or replaces."""
-    if existing.get("media_type") != "show":
-        return None
-    posters = _season_posters(existing)
-    for number, url in _season_posters(incoming).items():
-        if url and (overwrite or not posters.get(number)):
-            posters[number] = url
-    return [
-        {"season_num": number, "poster_url": url}
-        for number, url in sorted(posters.items())
-    ]
-
-
-def merge_entry(existing: Entry, incoming: Entry, *, overwrite: bool = False) -> Entry:
-    """Return *existing* with what *incoming* adds, or with *overwrite*, replaces.
-
-    Identifiers and the year are only ever filled. Art and the OvertureDB theme
-    are filled, or replaced with *overwrite*. The imported ThemerrDB theme is
-    kept, and an OvertureDB theme equal to it is not taken, so every entry
-    keeps a second theme to fall back to.
-
-    Raises:
-        ValueError: When an identifier conflicts with the entry's.
-    """
-    updated: dict[str, object] = {**existing}
-    merge_ids(updated, incoming)
-    if updated.get("year") is None and (year := incoming.get("year")) is not None:
-        updated["year"] = year
-    for name in (*ART_FIELDS, THEME_FIELD):
-        value = incoming.get(name)
-        if not value or (existing.get(name) and not overwrite):
-            continue
-        if name == THEME_FIELD and value == existing.get("youtube_id_themerrdb"):
-            continue
-        updated[name] = value
-    seasons = _merge_seasons(existing, incoming, overwrite=overwrite)
-    if seasons is not None and seasons != existing.get("seasons", []):
-        updated["seasons"] = seasons
-    return existing if updated == existing else validate_entry(updated)
-
-
-def create_new_entry(
-    incoming: Entry,
-    data_dir: Path,
-) -> tuple[Path, Entry]:
-    """Build a new entry following canonical conventions and Rule 2."""
-    carried: dict[str, object] = {
-        name: value
-        for name, value in incoming.items()
-        # Rule 2: Secondary theme is never populated by bulk import
-        if name not in {"media_type", "title", "youtube_id_themerrdb"}
-    }
-    entry = new_entry(incoming["media_type"], incoming["title"], **carried)
-    return entry_path(entry, data_dir), entry
-
-
-def load_incoming_entries(
-    *,
-    archive_path: Path | None = None,
-    input_dir: Path | None = None,
-) -> list[tuple[str, bytes]]:
+def load_incoming_entries(archive_path: Path) -> list[tuple[str, bytes]]:
     """Read bounded candidate records; parse each within its validation boundary."""
-    entries: list[tuple[str, bytes]] = []
-    if archive_path is not None and input_dir is None:
-        with ZipFile(archive_path) as archive:
-            json_infos = [
-                info
-                for info in archive.infolist()
-                if info.filename.endswith(".json") and not info.is_dir()
-            ]
-            _check_sizes([(info.filename, info.file_size) for info in json_infos])
-            try:
-                entries.extend(
-                    (info.filename, archive.read(info)) for info in json_infos
-                )
-            except (RuntimeError, NotImplementedError) as exc:
-                raise ValueError(
-                    "Use an unencrypted ZIP with supported compression (ZIP_DEFLATED)."
-                ) from exc
-    elif input_dir is not None and archive_path is None:
-        if not input_dir.is_dir():
-            raise ValueError(f"Input directory does not exist: {input_dir}")
-        json_paths = sorted(input_dir.rglob("*.json"))
-        _check_sizes([(p.name, p.stat().st_size) for p in json_paths])
-        entries.extend(
-            (path.relative_to(input_dir).as_posix(), path.read_bytes())
-            for path in json_paths
-        )
-    else:
-        raise ValueError("Provide exactly one archive or input directory")
-    return entries
+    with ZipFile(archive_path) as archive:
+        json_infos = [
+            info
+            for info in archive.infolist()
+            if info.filename.endswith(".json") and not info.is_dir()
+        ]
+        _check_sizes([(info.filename, info.file_size) for info in json_infos])
+        try:
+            return [(info.filename, archive.read(info)) for info in json_infos]
+        except (RuntimeError, NotImplementedError) as exc:
+            raise ValueError(
+                "Use an unencrypted ZIP with supported compression (ZIP_DEFLATED)."
+            ) from exc
 
 
 def _check_sizes(sizes: list[tuple[str, int]]) -> None:
@@ -333,28 +265,6 @@ def _check_sizes(sizes: list[tuple[str, int]]) -> None:
     for name, size in sizes:
         if size > MAX_SINGLE_ENTRY_BYTES:
             raise ValueError(f"{name} exceeds maximum size (1 MB)")
-
-
-def _plan_existing_item(
-    existing_path: Path, entry: Entry, index: EntryIndex, *, overwrite: bool
-) -> bool:
-    """Plan an existing entry's merge without writing files; return if it changes."""
-    existing = index.entries[existing_path]
-    updated = merge_entry(existing, entry, overwrite=overwrite)
-    if updated == existing:
-        return False
-    index.update(existing_path, updated)
-    return True
-
-
-def _plan_new_item(entry: Entry, data_dir: Path, index: EntryIndex) -> None:
-    """Plan a new entry file and index it."""
-    target_path, created = create_new_entry(entry, data_dir)
-    if target_path in index.entries:
-        raise ValueError(f"Target path already indexed - {target_path.name}")
-    if not any(c.kind in MEDIA_KINDS for c in entry_changes(None, created)):
-        raise ValueError("New bulk entries must include artwork or an OvertureDB theme")
-    index.put(target_path, created)
 
 
 @dataclass(slots=True)
@@ -389,6 +299,13 @@ class _Tally:
             )
 
 
+def _new_entry(incoming: Entry) -> Entry:
+    """Return the entry *incoming* adds, with each field it leaves out empty."""
+    if not has_media(incoming):
+        raise ValueError("New bulk entries must include artwork or an OvertureDB theme")
+    return new_entry(**incoming)
+
+
 def _merge(
     incoming_entries: list[tuple[str, bytes]],
     index: EntryIndex,
@@ -408,11 +325,15 @@ def _merge(
             entry = validate_entry(incoming)
             existing_path = index.find(entry)
             if existing_path is None:
-                _plan_new_item(entry, data_dir, index)
-            elif not _plan_existing_item(
-                existing_path, entry, index, overwrite=overwrite
-            ):
+                created = _new_entry(entry)
+                index.put(entry_path(created, data_dir), created)
+                continue
+            existing = index.entries[existing_path]
+            updated = merge_entry(existing, entry, overwrite=overwrite)
+            if updated == existing:
                 tally.entries["unchanged"][entry["media_type"]] += 1
+            else:
+                index.update(existing_path, updated)
         except ValueError as exc:
             errors.append(f"{name}: {exc}")
     return errors
@@ -421,8 +342,7 @@ def _merge(
 def import_bulk_export(
     *,
     overture_dir: Path,
-    archive_path: Path | None = None,
-    input_dir: Path | None = None,
+    archive_path: Path,
     overwrite: bool = False,
 ) -> dict[str, Any]:
     """Plan merging bulk export items into the catalog, writing nothing.
@@ -437,9 +357,7 @@ def import_bulk_export(
     index = EntryIndex()
     for path, entry in original.entries.items():
         index.put(path, entry)
-    incoming_entries = load_incoming_entries(
-        archive_path=archive_path, input_dir=input_dir
-    )
+    incoming_entries = load_incoming_entries(archive_path)
     tally = _Tally()
     errors = _merge(
         incoming_entries, index, overture_dir / "data", tally, overwrite=overwrite

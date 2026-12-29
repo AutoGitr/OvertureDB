@@ -11,9 +11,8 @@ lazy import pytest
 
 lazy from schema.contract import validate_entry
 lazy from scripts import import_themerrdb as importer
-lazy from scripts.catalog import EntryIndex, planned_file_changes
-lazy from tests.builders import movie
-lazy from tests.changes import apply_changes
+lazy from scripts.catalog import planned_file_changes
+lazy from tests.builders import collection, movie, show
 
 
 def test_parse_year() -> None:
@@ -23,171 +22,6 @@ def test_parse_year() -> None:
     assert importer.parse_year("") is None
     assert importer.parse_year("0999-01-01") is None
     assert importer.parse_year("not-a-date") is None
-
-
-def test_process_themerr_item_updates_existing_entry(tmp_path: Path) -> None:
-    data_dir = tmp_path / "data"
-    movies_dir = data_dir / "movies"
-    movies_dir.mkdir(parents=True)
-
-    existing_file = movies_dir / "tmdb-252178.json"
-    existing_data = {
-        "media_type": "movie",
-        "title": "'71",
-        "year": 2014,
-        "tmdb_id": 252178,
-        "tvdb_id": 4092,
-        "imdb_id": None,
-        "poster_url": "https://image.tmdb.org/t/p/original/curated.jpg",
-        "background_url": "https://image.tmdb.org/t/p/original/bg.jpg",
-        "youtube_id_overturedb": "original_yt",
-        "youtube_id_themerrdb": None,
-    }
-    existing_file.write_text(json.dumps(existing_data))
-
-    index = EntryIndex.load(data_dir.parent)
-
-    themerr_record = {
-        "id": 252178,
-        "imdb_id": "tt2614684",
-        "title": "'71",
-        "release_date": "2014-10-10",
-        "youtube_theme_url": "https://www.youtube.com/watch?v=themerr_sec",
-        "poster_path": "/themerr_poster.jpg",
-    }
-
-    status = importer.process_themerr_item(
-        themerr_record,
-        "movie",
-        index,
-        data_dir,
-    )
-
-    assert status == "updated"
-
-    assert json.loads(existing_file.read_text()) == existing_data
-    updated_data = index.entries[existing_file]
-    assert updated_data["youtube_id_overturedb"] == "original_yt"
-    assert updated_data["youtube_id_themerrdb"] == "themerr_sec"
-    assert updated_data.get("imdb_id") == "tt2614684"
-    assert (
-        updated_data.get("poster_url")
-        == "https://image.tmdb.org/t/p/original/curated.jpg"
-    )
-    validate_entry(updated_data)
-
-
-def test_process_themerr_item_adds_new_movie(tmp_path: Path) -> None:
-    data_dir = tmp_path / "data"
-    data_dir.mkdir(parents=True)
-
-    index = EntryIndex.load(data_dir.parent)
-
-    themerr_record = {
-        "id": 99999,
-        "imdb_id": "tt9999999",
-        "title": "New Film",
-        "release_date": "2023-05-12",
-        "youtube_theme_url": "https://youtu.be/newfilmthem",
-        "poster_path": "/new_poster.jpg",
-        "backdrop_path": "/new_bg.jpg",
-    }
-
-    status = importer.process_themerr_item(
-        themerr_record,
-        "movie",
-        index,
-        data_dir,
-    )
-
-    assert status == "added"
-
-    target_file = data_dir / "movies" / "tmdb-99999.json"
-    assert not target_file.exists()
-
-    saved = index.entries[target_file]
-    assert saved["media_type"] == "movie"
-    assert saved["title"] == "New Film"
-    assert saved.get("year") == 2023
-    assert saved["tmdb_id"] == 99999
-    assert saved["youtube_id_overturedb"] is None
-    assert saved["youtube_id_themerrdb"] == "newfilmthem"
-    assert saved.get("imdb_id") == "tt9999999"
-    assert saved.get("tvdb_id") is None
-    assert saved.get("poster_url") is None
-    assert saved["background_url"] is None
-    validate_entry(saved)
-
-
-def test_process_themerr_item_adds_new_show_with_empty_seasons(tmp_path: Path) -> None:
-    data_dir = tmp_path / "data"
-    data_dir.mkdir(parents=True)
-
-    index = EntryIndex.load(data_dir.parent)
-
-    themerr_record = {
-        "id": 88888,
-        "imdb_id": "tt8888888",
-        "name": "New Anime Show",
-        "first_air_date": "2021-04-01",
-        "youtube_theme_url": "https://www.youtube.com/watch?v=anime_theme",
-        "poster_path": "/show_poster.jpg",
-        "backdrop_path": None,
-        "seasons": [
-            {"season_number": 0, "poster_path": "/s0.jpg"},
-            {"season_number": 1, "poster_path": "/s1.jpg"},
-        ],
-    }
-
-    status = importer.process_themerr_item(
-        themerr_record,
-        "show",
-        index,
-        data_dir,
-    )
-
-    assert status == "added"
-
-    target_file = data_dir / "shows" / "tmdb-88888.json"
-    assert not target_file.exists()
-
-    saved = index.entries[target_file]
-    assert saved["media_type"] == "show"
-    assert saved["title"] == "New Anime Show"
-    assert saved.get("year") == 2021
-    assert saved["youtube_id_themerrdb"] == "anime_theme"
-    assert saved["youtube_id_overturedb"] is None
-    assert saved.get("poster_url") is None
-    assert saved["background_url"] is None
-    assert saved.get("imdb_id") == "tt8888888"
-    assert saved.get("tvdb_id") is None
-    assert saved.get("seasons") == []
-    validate_entry(saved)
-
-
-def test_process_themerr_item_skips_when_no_theme_or_invalid(tmp_path: Path) -> None:
-    data_dir = tmp_path / "data"
-    data_dir.mkdir(parents=True)
-
-    index = EntryIndex.load(data_dir.parent)
-
-    assert (
-        importer.process_themerr_item(
-            {"id": 123, "youtube_theme_url": None},
-            "movie",
-            index,
-            data_dir,
-        )
-    ) == "skipped_no_theme"
-
-    assert (
-        importer.process_themerr_item(
-            {"id": "not_an_int", "youtube_theme_url": "4xdyx5NVUhI"},
-            "movie",
-            index,
-            data_dir,
-        )
-    ) == "skipped_invalid"
 
 
 @dataclass(slots=True, frozen=True)
@@ -232,20 +66,29 @@ class Checkout:
 
     def plan(
         self, *, limit: int | None = None
-    ) -> tuple[dict[str, int], list[str], dict[str, Any]]:
-        """Plan an import; return its counts, lost themes and file changes."""
-        stats, lost, original, planned = importer.plan_import(
+    ) -> tuple[dict[str, int], dict[str, Any]]:
+        """Plan an import; return its counts and file changes."""
+        stats, original, planned = importer.plan_import(
             self.upstream, self.root, limit=limit
         )
         additions, deletions = planned_file_changes(original, planned, self.root)
-        return stats, lost, {"additions": additions, "deletions": deletions}
+        return stats, {"additions": additions, "deletions": deletions}
 
     def run_import(self, *, limit: int | None = None) -> dict[str, int]:
         """Plan an import and, when it has no errors, apply it as a commit would."""
-        stats, _, changes = self.plan(limit=limit)
+        stats, changes = self.plan(limit=limit)
         if not stats["skipped_error"]:
-            apply_changes(self.root, changes)
+            self.apply(changes)
         return stats
+
+    def apply(self, changes: dict[str, Any]) -> None:
+        """Write planned changes to the checkout, as publication commits them."""
+        for name, content in changes["additions"].items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+        for name in changes["deletions"]:
+            (self.root / name).unlink()
 
 
 UPSTREAM_RECORD = {
@@ -263,6 +106,74 @@ def checkout(tmp_path: Path) -> Checkout:
     checkout.upstream_shows.mkdir(parents=True)
     checkout.upstream_collections.mkdir(parents=True)
     return checkout
+
+
+def test_a_theme_and_imdb_id_are_added_to_a_curated_entry(checkout: Checkout) -> None:
+    held: dict[str, Any] = {
+        "title": "'71",
+        "tvdb_id": 4092,
+        "youtube_id_overturedb": "original_yt",
+    }
+    path = checkout.write_existing(**held)
+    checkout.write_upstream(imdb_id="tt2614684", poster_path="/upstream.jpg")
+    assert checkout.run_import()["updated"] == 1
+    assert json.loads(path.read_text()) == movie(
+        **held, imdb_id="tt2614684", youtube_id_themerrdb="4xdyx5NVUhI"
+    )
+
+
+def test_a_new_entry_holds_the_theme_and_what_names_the_title(
+    checkout: Checkout,
+) -> None:
+    checkout.write_upstream(
+        id=10, release_date="2023-05-12", imdb_id="tt9", backdrop_path="/new.jpg"
+    )
+    upstream = {
+        "id": 10,
+        "youtube_theme_url": "https://youtu.be/4xdyx5NVUhI",
+        "poster_path": "/poster.jpg",
+    }
+    for folder, record in (
+        (
+            checkout.upstream_shows,
+            {
+                "name": "New Show",
+                "first_air_date": "2021-04-01",
+                "seasons": [{"season_number": 1, "poster_path": "/s1.jpg"}],
+            },
+        ),
+        (
+            checkout.upstream_collections,
+            {
+                "name": "Star Wars Collection",
+                "parts": [{"id": 11, "release_date": "1977-05-25"}],
+            },
+        ),
+    ):
+        (folder / "10.json").write_text(json.dumps({**upstream, **record}))
+
+    assert checkout.run_import()["added"] == 3
+
+    named: dict[str, Any] = {
+        "tmdb_id": 10,
+        "poster_url": None,
+        "youtube_id_themerrdb": "4xdyx5NVUhI",
+    }
+    saved = {
+        path.parent.name: json.loads(path.read_text())
+        for path in checkout.data.rglob("*.json")
+    }
+    assert saved == {
+        "movies": movie(title="Imported movie", year=2023, imdb_id="tt9", **named),
+        "shows": show(title="New Show", year=2021, **named),
+        "collections": collection(title="Star Wars Collection"),
+    }
+
+
+def test_a_title_without_a_theme_is_not_added(checkout: Checkout) -> None:
+    checkout.write_upstream(youtube_theme_url=None)
+    assert checkout.run_import()["skipped_no_theme"] == 1
+    assert not list(checkout.data.rglob("*.json"))
 
 
 def test_boolean_id_cannot_update_numeric_identity(checkout: Checkout) -> None:
@@ -311,10 +222,9 @@ def test_theme_adopted_by_themerrdb_is_cleared_and_reported(checkout: Checkout) 
         youtube_id_themerrdb=None,
     )
     checkout.write_upstream(youtube_theme_url="https://youtu.be/4xdyx5NVUhI")
-    stats, lost_themes, changes = checkout.plan()
-    apply_changes(checkout.root, changes)
+    stats, changes = checkout.plan()
+    checkout.apply(changes)
     assert stats["updated"] == 1
-    assert lost_themes == ["A Movie"]
     saved = json.loads(path.read_text())
     assert saved["youtube_id_overturedb"] is None
     assert saved["youtube_id_themerrdb"] == "4xdyx5NVUhI"
@@ -332,7 +242,7 @@ def test_planning_and_importing_agree_for_repeated_new_records(
 ) -> None:
     checkout.write_upstream()
     checkout.write_upstream("duplicate.json")
-    planned, _, _ = checkout.plan()
+    planned, _ = checkout.plan()
     assert not list(checkout.data.rglob("*.json"))
     assert planned["added"] == 1
     assert planned["skipped_unchanged"] == 1
@@ -467,27 +377,20 @@ def test_failed_commit_preserves_local_catalog_for_retry(
     assert not list(checkout.movies.glob("*.json"))
 
 
-def test_cli_prints_and_writes_the_import_counts(
+def test_cli_prints_the_import_counts(
     checkout: Checkout,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    output = checkout.root / "import.json"
-    arguments = ["import_themerrdb.py", "--themerr-dir", str(checkout.upstream)]
-    result = ({"added": 2, "updated": 1}, ["Alien"])
-    with patch.object(importer, "import_themerrdb", return_value=result) as imported:
-        monkeypatch.setattr("sys.argv", arguments)
+    monkeypatch.setattr(
+        "sys.argv", ["import_themerrdb.py", "--themerr-dir", str(checkout.upstream)]
+    )
+    with patch.object(
+        importer, "import_themerrdb", return_value={"added": 2, "updated": 1}
+    ) as imported:
         assert importer.main() == 0
-        assert "added: 2" in capsys.readouterr().out
-        assert not output.exists()
-        monkeypatch.setattr("sys.argv", [*arguments, "--output", str(output)])
-        assert importer.main() == 0
-    assert imported.call_args.kwargs["themerr_dir"] == checkout.upstream
-    assert json.loads(output.read_text()) == {
-        "added": 2,
-        "updated": 1,
-        "lost_themes": ["Alien"],
-    }
+    assert imported.call_args.args[0] == checkout.upstream
+    assert "added: 2" in capsys.readouterr().out
 
 
 def test_an_import_with_unreadable_records_publishes_nothing(
@@ -507,18 +410,9 @@ def test_a_new_entry_needs_a_usable_title(checkout: Checkout) -> None:
         checkout.write_upstream(title=title)
         assert checkout.plan()[0]["skipped_invalid"] == 1
     checkout.write_upstream(title="x" * 250)
-    _, _, changes = checkout.plan()
+    _, changes = checkout.plan()
     created = json.loads(changes["additions"]["data/movies/tmdb-1.json"])
     assert created["title"] == "x" * 200
-
-
-def test_an_entry_written_since_indexing_is_not_overwritten(
-    checkout: Checkout,
-) -> None:
-    index = EntryIndex.load(checkout.root)
-    checkout.write_existing()
-    with pytest.raises(ValueError, match="Refusing to overwrite unmatched entry"):
-        importer.process_themerr_item(UPSTREAM_RECORD, "movie", index, checkout.data)
 
 
 def test_a_removed_theme_clears_without_an_upstream_imdb_id(
@@ -529,39 +423,6 @@ def test_a_removed_theme_clears_without_an_upstream_imdb_id(
     assert checkout.run_import()["updated"] == 1
     saved = json.loads(path.read_text())
     assert (saved["youtube_id_themerrdb"], saved.get("imdb_id")) == (None, None)
-
-
-def test_collections_are_imported_by_tmdb_collection_id(checkout: Checkout) -> None:
-    (checkout.upstream_collections / "10.json").write_text(
-        json.dumps(
-            {
-                "id": 10,
-                "name": "Star Wars Collection",
-                "poster_path": "/poster.jpg",
-                "parts": [{"id": 11, "release_date": "1977-05-25"}],
-                "youtube_theme_url": "https://youtu.be/4xdyx5NVUhI",
-            }
-        )
-    )
-    checkout.write_upstream(id=10)
-
-    assert checkout.run_import()["added"] == 2
-
-    collection = json.loads(
-        (checkout.data / "collections" / "tmdb-10.json").read_text()
-    )
-    assert collection == {
-        "media_type": "collection",
-        "title": "Star Wars Collection",
-        "tmdb_id": 10,
-        "poster_url_individual": None,
-        "poster_url_matte": None,
-        "poster_url_overlay": None,
-        "background_url": None,
-        "youtube_id_overturedb": None,
-        "youtube_id_themerrdb": "4xdyx5NVUhI",
-    }
-    assert (checkout.movies / "tmdb-10.json").exists()
 
 
 def test_upstream_theme_removal_drops_uncurated_stubs_and_clears_curated_entries(

@@ -3,33 +3,34 @@
 lazy import argparse
 lazy import gzip
 lazy import hashlib
+lazy import io
 lazy import ipaddress
 lazy import json
 lazy import re
-lazy import shutil
 lazy import socket
-lazy import struct
 lazy import subprocess
 lazy import sys
 lazy import time
-lazy from collections.abc import Iterable
+lazy from collections.abc import Callable, Iterable
 lazy from dataclasses import dataclass, field
 lazy from datetime import UTC, datetime
 lazy from email.utils import parsedate_to_datetime
 lazy from http import HTTPStatus
 lazy from http.client import HTTPMessage
 lazy from pathlib import Path
-lazy from typing import IO, Any, override
+lazy from typing import IO, Any, NamedTuple, override
 lazy from urllib.error import HTTPError
 lazy from urllib.parse import SplitResult, parse_qs, urlencode, urlsplit
 lazy from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
+lazy from PIL import Image
+
 lazy from schema.contract import (
+    ART_FIELDS,
     ASPECT_RATIOS,
     ASPECT_TOLERANCE,
     ENTRY_FOLDERS,
     IDENTITY_FIELDS,
-    IMDB_ID_PATTERN,
     POSTER_FIELDS,
     PRESET_DIR,
     PRESET_ID_PATTERN,
@@ -38,9 +39,9 @@ lazy from schema.contract import (
     ArtField,
     Entry,
     Identified,
-    Identifiers,
     Identity,
     art_source,
+    canonical_art_url,
     check_catalog_art_url,
     dump_catalog,
     dump_presets,
@@ -48,13 +49,10 @@ lazy from schema.contract import (
     entry_identities,
     entry_repo_path,
     has_unsafe_url_characters,
-    preset_art_urls,
-    preset_image_path,
-    preset_repo_path,
+    season_posters,
     validate_entries,
     validate_entry,
     validate_header,
-    validate_preset,
 )
 lazy from scripts.catalog_stats import dashboard, statistics_json, summarize
 lazy from scripts.github import git
@@ -73,36 +71,23 @@ ART_LABELS: frozendict[ArtField, str] = frozendict(
     }
 )
 MAX_PROBE_BYTES = 256 * 1024
+#: The format each accepted content type means, and the bytes its files start with.
+_IMAGE_TYPES = frozendict(
+    {
+        "image/jpeg": ("JPEG", b"\xff\xd8\xff"),
+        "image/jpg": ("JPEG", b"\xff\xd8\xff"),
+        "image/png": ("PNG", b"\x89PNG\r\n\x1a\n"),
+    }
+)
+_NOT_AN_IMAGE = "Artwork response is not a JPEG or PNG image"
 #: The largest image a preset keeps in the repository.
 MAX_PRESET_IMAGE_BYTES = 5 * 1024 * 1024
 #: An image file in a preset's folder, as the ``overturedb`` art source links it.
 PRESET_IMAGE_FILE = re.compile(rf"{PRESET_ID_PATTERN.pattern}\.(?:jpg|png)")
-_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-#: The bytes of a PNG up to the end of its width and height.
-_PNG_HEADER_LENGTH = 24
-#: The byte every JPEG marker starts with.
-_JPEG_MARKER = 0xFF
-#: JPEG markers without a length: TEM, the restarts and start of image.
-_JPEG_STANDALONE = {0x01, *range(0xD0, 0xD9)}
-#: JPEG start-of-frame markers, which carry the dimensions.
-_JPEG_SOF = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE}
-
-
-#: The repository path of a canonically named entry file.
-_FILE_ID_VALUES = frozendict(
-    {
-        "tmdb_id": "[0-9]+",
-        "tvdb_id": "[0-9]+",
-        "imdb_id": IMDB_ID_PATTERN.pattern.strip("^$"),
-    }
-)
-ENTRY_FILE = re.compile(
-    rf"data/(?:{'|'.join(ENTRY_FOLDERS.values())})/(?:"
-    + "|".join(
-        f"{name.removesuffix('_id')}-{value}" for name, value in _FILE_ID_VALUES.items()
-    )
-    + r")\.json"
-)
+#: The art sources a preset may link to; ``overturedb`` serves its own images.
+PRESET_ART_SOURCES = {"tmdb", "tpdb", "fanart", "tvdb", "mediux", "overturedb"}
+#: Where the images in ``data/presets/`` are published.
+_PRESET_IMAGES = "https://autogitr.github.io/OvertureDB/presets/"
 
 
 def new_entry(media_type: str, title: str, **fields: object) -> Entry:
@@ -116,27 +101,54 @@ def new_entry(media_type: str, title: str, **fields: object) -> Entry:
     )
 
 
-def merge_ids(entry: dict[str, object], ids: Identifiers) -> list[str]:
-    """Add the identifiers *entry* lacks from *ids*; return what was added.
+def has_media(entry: Entry) -> bool:
+    """Whether *entry* gives artwork, an OvertureDB theme or that there is none."""
+    return bool(
+        art_urls([entry]) or entry["youtube_id_overturedb"] or entry.get("no_theme")
+    )
+
+
+def merge_entry(existing: Entry, incoming: Entry, *, overwrite: bool = False) -> Entry:
+    """Return *existing* with what *incoming* adds, or with *overwrite*, replaces.
+
+    Identifiers and the year are only ever filled. Artwork and the OvertureDB
+    theme are filled, or replaced with *overwrite*; a theme and "no theme" take
+    each other's place. The imported ThemerrDB theme is kept, and an OvertureDB
+    theme equal to it is not taken, so every entry keeps a second theme to fall
+    back to.
 
     Raises:
-        ValueError: When *ids* gives an identifier the entry holds another
-            value for, since the two then describe different titles.
+        ValueError: When an identifier conflicts with the entry's.
     """
-    added: list[str] = []
+    updated: dict[str, object] = {**existing}
     for name in IDENTITY_FIELDS:
-        value = ids.get(name)
-        if value is None:
+        if (value := incoming.get(name)) is None:
             continue
-        current = entry.get(name)
-        if current is None:
-            entry[name] = value
-            added.append(f"added {name}={value}")
-        elif current != value:
+        if (current := existing.get(name)) not in {None, value}:
             raise ValueError(
-                f"Conflicting {name}: existing={current}, incoming={value}"
+                f"Conflicting `{name}`: existing=`{current}`, incoming=`{value}`"
             )
-    return added
+        updated[name] = value
+    if updated.get("year") is None and (year := incoming.get("year")) is not None:
+        updated["year"] = year
+    for name in ART_FIELDS:
+        if (url := incoming.get(name)) and (overwrite or not existing.get(name)):
+            updated[name] = url
+    if existing["media_type"] == "show":
+        held, given = season_posters(existing), season_posters(incoming)
+        posters = held | given if overwrite else given | held
+        updated["seasons"] = [
+            {"season_num": number, "poster_url": posters[number]}
+            for number in sorted(posters)
+        ]
+    if overwrite or not existing["youtube_id_overturedb"]:
+        if theme := incoming["youtube_id_overturedb"]:
+            updated.pop("no_theme", None)
+            if theme != existing["youtube_id_themerrdb"]:
+                updated["youtube_id_overturedb"] = theme
+        elif incoming.get("no_theme"):
+            updated.update(youtube_id_overturedb=None, no_theme=True)
+    return validate_entry(updated)
 
 
 def entry_path(entry: Identified, data_dir: Path) -> Path:
@@ -231,10 +243,78 @@ def entry_files(root: Path = ROOT) -> list[tuple[Path, Entry]]:
     return files
 
 
-def preset_files(root: Path = ROOT) -> list[tuple[Path, dict[str, Any]]]:
-    """Return every preset file with its validated preset, sorted by ID.
+def preset_repo_path(preset_id: str) -> str:
+    """Return the repository path of a preset's file: ``data/presets/decades.json``."""
+    return f"{PRESET_DIR}/{preset_id}.json"
 
-    Each preset's folder holds exactly the images it links, and each is a
+
+def preset_image_url(preset_id: str, name: str) -> str:
+    """Return the published link of an image in a preset's folder."""
+    return f"{_PRESET_IMAGES}{preset_id}/{name}"
+
+
+def preset_image_path(url: str) -> str | None:
+    """Return the repository path of a preset image link, or None for other art."""
+    if not url.startswith(_PRESET_IMAGES):
+        return None
+    return f"{PRESET_DIR}/{url.removeprefix(_PRESET_IMAGES)}"
+
+
+class PresetArt(NamedTuple):
+    """One artwork link of a preset."""
+
+    #: Where in the preset the link sits.
+    where: str
+    #: Poster or background.
+    kind: str
+    url: str
+
+
+def preset_art(preset: dict[str, Any]) -> list[PresetArt]:
+    """Return each artwork link of a preset."""
+    return [
+        PresetArt(f"collections.{index}.art.{slot}.url", slot, art[slot]["url"])
+        for index, collection in enumerate(preset.get("collections", []))
+        if (art := collection.get("art"))
+        for slot in ("poster", "background")
+        if art.get(slot)
+    ]
+
+
+def preset_provider_art(preset: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return each link of a preset to art another source serves, with its kind."""
+    return [
+        (kind, url)
+        for _, kind, url in preset_art(preset)
+        if art_source(url) != "overturedb"
+    ]
+
+
+def check_preset_art(preset: dict[str, Any]) -> None:
+    """Require a preset's art to be the canonical links of preset art sources.
+
+    Raises:
+        ValueError: Naming the first link that is not.
+    """
+    for path, _, url in preset_art(preset):
+        if art_source(url) not in PRESET_ART_SOURCES:
+            raise ValueError(
+                f"Link {path} to TMDB, TPDb, fanart.tv, TVDB or Mediux, "
+                "or attach the image."
+            )
+        if (canonical := canonical_art_url(url)) != url:
+            raise ValueError(f"Link {path} by its canonical form {canonical}")
+        image = preset_image_path(url)
+        own = f"{PRESET_DIR}/{preset['preset']['id']}/"
+        if image is not None and not image.startswith(own):
+            raise ValueError(f"Link {path} to one of the preset's own images")
+
+
+def preset_files(root: Path = ROOT) -> list[tuple[Path, dict[str, Any]]]:
+    """Return every preset file with its preset, sorted by ID.
+
+    Overture's models say what a preset may hold; here each links only preset
+    art. Each preset's folder holds exactly the images it links, and each is a
     JPEG or PNG of the right shape.
     """
     folder = root / PRESET_DIR
@@ -247,16 +327,16 @@ def preset_files(root: Path = ROOT) -> list[tuple[Path, dict[str, Any]]]:
         if path.is_symlink() or not path.resolve().is_relative_to(resolved):
             raise ValueError(f"Preset file must be a regular local file: {path}")
     for path in sorted(folder.glob("*.json")):
-        preset = validate_preset(json.loads(path.read_text()), published=True)
+        preset = json.loads(path.read_text())
         expected = root / preset_repo_path(preset["preset"]["id"])
         if path.resolve() != expected.resolve():
             raise ValueError(
                 f"{path.name} must be {preset_repo_path(preset['preset']['id'])}"
             )
-        for where, url in preset_art_urls(preset):
+        check_preset_art(preset)
+        for _, kind, url in preset_art(preset):
             if (image := preset_image_path(url)) is None:
                 continue
-            kind = "poster" if ".poster." in where else "background"
             preset_image_problem(root / image, kind)
             linked.add(image)
         files.append((path, preset))
@@ -282,10 +362,10 @@ def preset_image_problem(path: Path, kind: str) -> None:
     data = path.read_bytes()
     if len(data) > MAX_PRESET_IMAGE_BYTES:
         raise ValueError(f"{path.name} is larger than 5 MB")
-    signature = _PNG_SIGNATURE if path.suffix == ".png" else b"\xff\xd8\xff"
-    size = image_size(data) if data.startswith(signature) else None
+    image_format = "PNG" if path.suffix == ".png" else "JPEG"
+    size = image_size(data, image_format)
     if size is None:
-        raise ValueError(f"{path.name} is not a {path.suffix[1:].upper()} image")
+        raise ValueError(f"{path.name} is not a {image_format} image")
     if problem := aspect_problem(kind, *size) or resolution_warning(kind, *size):
         raise ValueError(f"{path.name}: {problem}")
 
@@ -333,45 +413,16 @@ def art_urls(entries: Iterable[Entry]) -> set[str]:
     return {url for entry in entries for _, url in art_fields(entry)}
 
 
-def preset_provider_urls(presets: list[dict[str, Any]]) -> set[str]:
-    """Return the art links of presets that another source serves."""
-    return {
-        url
-        for preset in presets
-        for _, url in preset_art_urls(preset)
-        if art_source(url) != "overturedb"
-    }
+def image_size(data: bytes, *formats: str) -> tuple[int, int] | None:
+    """Return the (width, height) of an image whose header *data* holds.
 
-
-def image_size(data: bytes) -> tuple[int, int] | None:
-    """Return the (width, height) a PNG or JPEG header declares, if it is complete."""
-    if data.startswith(_PNG_SIGNATURE):
-        if len(data) >= _PNG_HEADER_LENGTH and data[12:16] == b"IHDR":
-            width, height = struct.unpack(">II", data[16:_PNG_HEADER_LENGTH])
-            return (width, height) if width and height else None
+    None for data of none of the *formats*, or cut off within its header.
+    """
+    try:
+        with Image.open(io.BytesIO(data), formats=formats) as image:
+            return image.size
+    except OSError, Image.DecompressionBombError:
         return None
-    if not data.startswith(b"\xff\xd8"):
-        return None
-    offset = 2
-    while offset + 9 <= len(data):
-        if data[offset] != _JPEG_MARKER:
-            return None
-        marker = data[offset + 1]
-        if marker == _JPEG_MARKER:
-            offset += 1
-        elif marker in _JPEG_STANDALONE:
-            offset += 2
-        elif marker in {0xD9, 0xDA}:
-            return None
-        elif marker in _JPEG_SOF:
-            height, width = struct.unpack(">HH", data[offset + 5 : offset + 9])
-            return (width, height) if width and height else None
-        else:
-            length = int.from_bytes(data[offset + 2 : offset + 4])
-            if length <= 1:
-                return None
-            offset += 2 + length
-    return None
 
 
 def aspect_problem(kind: str, width: int, height: int) -> str | None:
@@ -529,10 +580,14 @@ def check_art_destination(url: str) -> None:
     public_https_destination(url)
 
 
-class ArtRedirectHandler(HTTPRedirectHandler):
-    """Follow an art link's redirects only to public HTTPS destinations."""
+class CheckedRedirects(HTTPRedirectHandler):
+    """Follow at most three redirects, each only to a destination *check* accepts."""
 
     max_redirections = 3
+
+    def __init__(self, check: Callable[[str], object]) -> None:
+        """Use *check*, which raises a ValueError for a destination it refuses."""
+        self._check = check
 
     @override
     def redirect_request(
@@ -544,7 +599,7 @@ class ArtRedirectHandler(HTTPRedirectHandler):
         headers: HTTPMessage,
         newurl: str,
     ) -> Request | None:
-        check_art_destination(newurl)
+        self._check(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -569,22 +624,25 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
     The size is None when the header is not within MAX_PROBE_BYTES.
     """
     check_art_destination(url)
-    # HTTPS and host validated above; ArtRedirectHandler validates each redirect.
+    # HTTPS and host validated above; CheckedRedirects validates each redirect.
     request = Request(  # ruff: ignore[suspicious-url-open-usage]
         url,
         headers={"Range": f"bytes=0-{MAX_PROBE_BYTES - 1}", "User-Agent": "OvertureDB"},
     )
-    opener = build_opener(ArtRedirectHandler())
+    opener = build_opener(CheckedRedirects(check_art_destination))
     attempt = 0
     while True:
         try:
             with opener.open(request, timeout=20) as response:
                 content_type = response.headers.get_content_type()
+                if content_type not in _IMAGE_TYPES:
+                    raise ValueError(_NOT_AN_IMAGE)
+                image_format, signature = _IMAGE_TYPES[content_type]
                 data = b""
                 size = None
                 while len(data) < MAX_PROBE_BYTES and (chunk := response.read(16384)):
                     data += chunk
-                    if size := image_size(data):
+                    if size := image_size(data, image_format):
                         break
             break
         except HTTPError as exc:
@@ -598,65 +656,34 @@ def check_art_url(url: str, *, max_retries: int = 5) -> tuple[int, int] | None:
                 continue
             raise
 
-    if not (
-        (
-            content_type in {"image/jpeg", "image/jpg"}
-            and data.startswith(b"\xff\xd8\xff")
-        )
-        or (content_type == "image/png" and data.startswith(_PNG_SIGNATURE))
-    ) or (size is None and len(data) < MAX_PROBE_BYTES):
-        raise ValueError("Artwork response is not a JPEG or PNG image")
+    if size is None and not (
+        data.startswith(signature) and len(data) >= MAX_PROBE_BYTES
+    ):
+        raise ValueError(_NOT_AN_IMAGE)
     return size
 
 
-#: The catalog contract schemas published in each versioned directory.
-CATALOG_SCHEMAS = (
-    "entry.schema.json",
-    "catalog.schema.json",
-)
-#: The contract schemas published at the catalog root.
-PUBLISHED_SCHEMAS = (
-    *CATALOG_SCHEMAS,
-    "preset.schema.json",
-    "preset-vocabulary.json",
-)
+#: The contract schemas published beside the catalog.
+CATALOG_SCHEMAS = ("entry.schema.json", "catalog.schema.json")
 
 
-def _write_bundle(
-    destination: Path,
-    files: dict[str, bytes],
-    *,
-    schemas: tuple[str, ...],
-    links: list[str],
-    title: str,
-    root: Path,
-    notices: Path,
-) -> None:
-    """Write bundle files, hashes, notices, schemas and index into *destination*."""
-    destination.mkdir(parents=True, exist_ok=True)
-    for name, data in files.items():
-        target = destination / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    (destination / "SHA256SUMS").write_text(
-        "".join(
-            f"{hashlib.sha256(data).hexdigest()}  {name}\n"
-            for name, data in files.items()
-        ),
-        newline="\n",
+def _directory(title: str, files: dict[str, bytes], *links: str) -> dict[str, bytes]:
+    """Return *files* with their checksums and a page linking them and *links*."""
+    checksums = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()
     )
-    shutil.copyfile(notices, destination / notices.name)
-    shutil.copytree(root / "licenses", destination / "licenses", dirs_exist_ok=True)
-    (destination / "schema").mkdir(exist_ok=True)
-    for name in schemas:
-        shutil.copyfile(root / "schema" / name, destination / "schema" / name)
-    (destination / "index.html").write_text(
+    linked = [
+        *(name for name in files if not name.startswith(("licenses/", "presets/"))),
+        "SHA256SUMS",
+        *links,
+    ]
+    page = (
         f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{title}</title>'
         f"<h1>{title}</h1><ul>"
-        + "".join(f'<li><a href="{href}">{href}</a></li>' for href in links)
-        + "</ul></html>\n",
-        newline="\n",
+        + "".join(f'<li><a href="{href}">{href}</a></li>' for href in linked)
+        + "</ul></html>\n"
     )
+    return {**files, "SHA256SUMS": checksums.encode(), "index.html": page.encode()}
 
 
 def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) -> None:
@@ -679,71 +706,65 @@ def build(output: Path, *, root: Path = ROOT, revision: str, generated_at: str) 
             "third_party_notices": "THIRD_PARTY_NOTICES.md",
         }
     )
-    notices = root / "licenses" / "THIRD_PARTY_NOTICES.md"
-    if not notices.is_file():
-        raise ValueError("Third-party notices are required for publication")
-    content = dump_catalog(header, entries)
-    catalog_artifacts = {
-        "catalog.jsonl": content,
-        "catalog.jsonl.gz": gzip.compress(content, mtime=0),
-    }
-    presets = [preset for _, preset in preset_files(root)]
-    artifacts: dict[str, bytes] = {
-        **catalog_artifacts,
-        "presets.json": dump_presets(
-            {"generated_at": generated_at, "source_revision": revision}, presets
-        ),
-    }
-    groups = summarize(entries)
-    artifacts["stats.json"] = (
-        json.dumps(
-            statistics_json(groups, revision=revision, generated_at=generated_at),
-            sort_keys=True,
-            indent=2,
-        )
-        + "\n"
-    ).encode("utf-8")
-    for theme in ("light", "dark"):
-        artifacts[f"stats-{theme}.svg"] = dashboard(
-            groups, revision=revision, generated_at=generated_at, dark=theme == "dark"
-        ).encode("utf-8")
-    preset_images = {
-        f"presets/{path.relative_to(root / PRESET_DIR).as_posix()}": path.read_bytes()
-        for path in sorted((root / PRESET_DIR).glob("*/*"))
+    notices = {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted((root / "licenses").rglob("*"))
         if path.is_file()
     }
-    version_dir = f"v{SCHEMA_VERSION}"
-    published = {**artifacts, **preset_images}
-    _write_bundle(
-        output,
-        published,
-        schemas=PUBLISHED_SCHEMAS,
-        links=[
-            *artifacts,
-            "SHA256SUMS",
-            *(f"schema/{name}" for name in PUBLISHED_SCHEMAS),
-            notices.name,
-            f"{version_dir}/",
-        ],
-        title="OvertureDB",
-        root=root,
-        notices=notices,
+    if "licenses/THIRD_PARTY_NOTICES.md" not in notices:
+        raise ValueError("Third-party notices are required for publication")
+    notices["THIRD_PARTY_NOTICES.md"] = notices["licenses/THIRD_PARTY_NOTICES.md"]
+    content = dump_catalog(header, entries)
+    version = f"v{SCHEMA_VERSION}"
+    bundle = _directory(
+        f"OvertureDB {version}",
+        {
+            "catalog.jsonl": content,
+            "catalog.jsonl.gz": gzip.compress(content, mtime=0),
+            **{
+                f"schema/{name}": (root / "schema" / name).read_bytes()
+                for name in CATALOG_SCHEMAS
+            },
+            **notices,
+        },
+        "../",
     )
-    _write_bundle(
-        output / version_dir,
-        catalog_artifacts,
-        schemas=CATALOG_SCHEMAS,
-        links=[
-            *catalog_artifacts,
-            "SHA256SUMS",
-            *(f"schema/{name}" for name in CATALOG_SCHEMAS),
-            notices.name,
-            "../",
-        ],
-        title=f"OvertureDB {version_dir}",
-        root=root,
-        notices=notices,
+    groups = summarize(entries)
+    statistics = statistics_json(groups, revision=revision, generated_at=generated_at)
+    site = _directory(
+        "OvertureDB",
+        {
+            "presets.json": dump_presets(
+                {"generated_at": generated_at, "source_revision": revision},
+                [preset for _, preset in preset_files(root)],
+            ),
+            "stats.json": (
+                json.dumps(statistics, sort_keys=True, indent=2) + "\n"
+            ).encode(),
+            **{
+                f"stats-{theme}.svg": dashboard(
+                    groups,
+                    revision=revision,
+                    generated_at=generated_at,
+                    dark=theme == "dark",
+                ).encode()
+                for theme in ("light", "dark")
+            },
+            **{
+                f"presets/{path.relative_to(root / PRESET_DIR).as_posix()}": (
+                    path.read_bytes()
+                )
+                for path in sorted((root / PRESET_DIR).glob("*/*"))
+                if path.is_file()
+            },
+            **notices,
+        },
+        f"{version}/",
     )
+    for name, data in (site | {f"{version}/{n}": d for n, d in bundle.items()}).items():
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
 
 
 def validate_command(entry_paths: list[Path] | None, *, check_urls: bool) -> None:
@@ -770,7 +791,10 @@ def validate_command(entry_paths: list[Path] | None, *, check_urls: bool) -> Non
         entries = [entry for _, entry in entry_files()]
         presets = [preset for _, preset in preset_files()]
     if check_urls:
-        for url in sorted(art_urls(entries) | preset_provider_urls(presets)):
+        for url in sorted(
+            art_urls(entries)
+            | {url for preset in presets for _, url in preset_provider_art(preset)}
+        ):
             check_art_url(url)
 
 

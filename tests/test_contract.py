@@ -1,5 +1,7 @@
 """The shared artwork link contract."""
 
+lazy from typing import Any
+
 lazy import pytest
 
 lazy from schema.contract import (
@@ -18,12 +20,14 @@ lazy from schema.contract import (
     entry_repo_path,
     parse_entry_file_stem,
     preview_art_url,
+    replaced_fields,
     validate_entry,
     validate_header,
 )
 lazy from tests.builders import collection, movie
 
 TMDB = "https://image.tmdb.org/t/p/original/zgZRJZvZn5cpsWAB0zMUdad3iZd.jpg"
+OLD, NEW = (f"https://image.tmdb.org/t/p/original/{name}.jpg" for name in "ab")
 TPDB = "https://theposterdb.com/api/assets/207889"
 FANART = "https://assets.fanart.tv/fanart/movies/603/movieposter/matrix-52b3.jpg"
 TVDB = "https://artworks.thetvdb.com/banners/v4/movie/6521/posters/63d3eab3.jpg"
@@ -289,6 +293,59 @@ def test_no_theme_flags_an_entry_without_an_overturedb_theme() -> None:
         with pytest.raises(ValueError, match="contract"):
             validate_entry(invalid)
     assert all(fields == ("no_theme",) for fields in OPTIONAL_ENTRY_FIELDS.values())
+
+
+@pytest.mark.parametrize(
+    ("held", "given", "replaced"),
+    [
+        ({"title": "Old"}, {"title": "New"}, ["title"]),
+        ({"year": 1999}, {"year": 2000}, ["year"]),
+        ({"imdb_id": "tt0000001"}, {"imdb_id": "tt0000002"}, ["imdb_id"]),
+        ({"poster_url": OLD}, {"poster_url": NEW}, ["poster_url"]),
+        ({"poster_url": OLD}, {"poster_url": OLD}, []),
+        ({"poster_url": OLD}, {"poster_url": None}, []),
+        ({"poster_url": None}, {"poster_url": NEW}, []),
+        (
+            {"seasons": [{"season_num": 1, "poster_url": OLD}]},
+            {
+                "seasons": [
+                    {"season_num": 1, "poster_url": NEW},
+                    {"season_num": 2, "poster_url": NEW},
+                ]
+            },
+            ["seasons.1"],
+        ),
+        (
+            {"youtube_id_overturedb": "a" * 11},
+            {"youtube_id_overturedb": "b" * 11},
+            ["youtube_id_overturedb"],
+        ),
+        (
+            {"youtube_id_overturedb": "a" * 11, "youtube_id_themerrdb": "c" * 11},
+            {"youtube_id_overturedb": "c" * 11},
+            [],
+        ),
+        (
+            {"youtube_id_overturedb": "a" * 11},
+            {"no_theme": True},
+            ["youtube_id_overturedb"],
+        ),
+        ({"youtube_id_themerrdb": "c" * 11}, {"no_theme": True}, []),
+    ],
+)
+def test_a_value_is_replaced_only_by_another_one(
+    held: dict[str, Any], given: dict[str, Any], replaced: list[str]
+) -> None:
+    def show(**fields: Any) -> Entry:
+        same: dict[str, Any] = {
+            "media_type": "show",
+            "year": None,
+            "poster_url": None,
+            "seasons": [],
+        }
+        return validate_entry(movie(**{**same, **fields}))
+
+    assert replaced_fields(show(**held), show(**given)) == replaced
 
 
 def test_a_consistent_poster_is_a_collections_on_tmdb_or_theposterdb() -> None:

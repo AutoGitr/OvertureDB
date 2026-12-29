@@ -2,10 +2,8 @@
 
 lazy import difflib
 lazy import re
-lazy from dataclasses import dataclass, field
+lazy from dataclasses import dataclass
 lazy from pathlib import Path
-lazy from typing import Any
-lazy from urllib.parse import quote
 
 lazy from schema.contract import (
     COLLECTION_POSTER_FIELDS,
@@ -15,6 +13,7 @@ lazy from schema.contract import (
     SeasonEntry,
     catalog_art_url,
     entry_fields,
+    replaced_fields,
     validate_entry,
 )
 lazy from scripts.catalog import (
@@ -23,10 +22,11 @@ lazy from scripts.catalog import (
     entry_json,
     entry_path,
     extract_youtube_id,
+    has_media,
+    merge_entry,
     new_entry,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 #: What GitHub writes under a heading whose issue form field was left empty.
 NO_RESPONSE = "_No response_"
 
@@ -35,24 +35,30 @@ class NoChangesError(ValueError):
     """The contribution's values are already in the catalog."""
 
 
-@dataclass
-class ParsedContribution:
+@dataclass(frozen=True, slots=True)
+class IssueForm:
     """What a contribution issue's form gives."""
 
-    media_type: str
-    title: str
-    year: int | None
-    tmdb_id: int | None
-    tvdb_id: int | None
-    imdb_id: str | None
-    #: Artwork links by entry field.
-    art: dict[str, str] = field(default_factory=dict[str, str])
-    seasons: list[SeasonEntry] = field(default_factory=list[SeasonEntry])
-    youtube_id: str | None = None
-    #: The title has no theme music.
-    no_theme: bool = False
-    modification_reason: str | None = None
+    #: What the form gives for the title; the fields it leaves empty are too.
+    entry: Entry
+    #: Why it replaces or removes what the catalog holds.
+    reason: str | None = None
     remove: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Contribution:
+    """What one contribution does to the catalog."""
+
+    #: The entry before, ``None`` for a title the catalog lacks.
+    previous: Entry | None
+    #: The entry after, ``None`` when it is removed.
+    entry: Entry | None
+    additions: dict[str, str | bytes]
+    deletions: list[str]
+    diff: str
+    #: Why it replaces or removes what the catalog holds; ``None`` when it only adds.
+    reason: str | None = None
 
 
 def _first_non_empty_line(val: str | None) -> str | None:
@@ -130,6 +136,11 @@ def extract_field(body: str, heading: str) -> str | None:
     if not text or text == NO_RESPONSE:
         return None
     return text
+
+
+def _ticked(body: str, heading: str) -> bool:
+    """Whether the checkbox under *heading* is ticked."""
+    return "- [x]" in (extract_field(body, heading) or "").casefold()
 
 
 def _extract_media_type(labels: list[str]) -> str:
@@ -254,15 +265,13 @@ def _parse_theme(body: str) -> tuple[str | None, bool]:
     youtube_id = clean_youtube_id(
         _first_non_empty_line(extract_field(body, "YouTube theme video ID"))
     )
-    no_theme = bool(
-        re.search(r"- \[x\]", extract_field(body, "No theme") or "", re.IGNORECASE)
-    )
+    no_theme = _ticked(body, "No theme")
     if no_theme and youtube_id:
         raise ValueError("Give a theme or check No theme, not both.")
     return youtube_id, no_theme
 
 
-def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
+def parse_issue_form(body: str, labels: list[str]) -> IssueForm:
     """Return what a contribution issue's form gives."""
     media_type = _extract_media_type(labels)
 
@@ -292,328 +301,130 @@ def parse_issue_form(body: str, labels: list[str]) -> ParsedContribution:
             "Only collections have Individual, Matte or Overlay poster URLs."
         )
 
-    seasons = _parse_seasons(body, media_type)
-
     youtube_id, no_theme = _parse_theme(body)
-
-    reason_raw = extract_field(body, "Reason for modification")
-    modification_reason = reason_raw.strip() if reason_raw else None
-    remove = bool(
-        re.search(r"- \[x\]", extract_field(body, "Removal") or "", re.IGNORECASE)
-    )
-
-    return ParsedContribution(
-        media_type=media_type,
-        title=title,
-        year=year,
-        tmdb_id=tmdb_id,
-        tvdb_id=tvdb_id,
-        imdb_id=imdb_id,
-        art=art,
-        seasons=seasons,
-        youtube_id=youtube_id,
-        no_theme=no_theme,
-        modification_reason=modification_reason,
-        remove=remove,
-    )
-
-
-def reason_text(reason: str | None) -> str:
-    """Return the explanation, treating empty form responses as absent."""
-    text = (reason or "").strip().strip("\"'").strip()
-    return "" if text.lower() in {NO_RESPONSE.lower(), "none", "n/a"} else text
-
-
-def build_candidate_entry(parsed: ParsedContribution) -> Entry:
-    """Return the catalog entry a contribution would make."""
     values: dict[str, object] = {
-        "year": parsed.year,
-        "tmdb_id": parsed.tmdb_id,
-        "tvdb_id": parsed.tvdb_id,
-        "imdb_id": parsed.imdb_id,
-        **parsed.art,
-        "seasons": parsed.seasons,
-        "youtube_id_overturedb": parsed.youtube_id,
+        "year": year,
+        "tmdb_id": tmdb_id,
+        "tvdb_id": tvdb_id,
+        "imdb_id": imdb_id,
+        **art,
+        "seasons": _parse_seasons(body, media_type),
+        "youtube_id_overturedb": youtube_id,
     }
-    fields = entry_fields(parsed.media_type)
-    entry = new_entry(
-        parsed.media_type,
-        parsed.title,
-        **{name: value for name, value in values.items() if name in fields},
+    fields = entry_fields(media_type)
+    return IssueForm(
+        entry=new_entry(
+            media_type,
+            title,
+            **{name: value for name, value in values.items() if name in fields},
+            **({"no_theme": True} if no_theme else {}),
+        ),
+        reason=reason_text(extract_field(body, "Reason for modification")),
+        remove=_ticked(body, "Removal"),
     )
-    if parsed.no_theme:
-        entry["no_theme"] = True
-    return entry
 
 
-def _merged_seasons(
-    held: list[SeasonEntry], given: list[SeasonEntry]
-) -> list[SeasonEntry]:
-    """The season posters *held* with those *given* in their place, by season."""
-    seasons = {season["season_num"]: season for season in (*held, *given)}
-    return [seasons[number] for number in sorted(seasons)]
+def reason_text(reason: str | None) -> str | None:
+    """Return the explanation, or None for an answer that gives none."""
+    text = (reason or "").strip().strip("\"'").strip()
+    return None if text.lower() in {"", "none", "n/a"} else text
 
 
-def _season_posters(entry: Entry) -> dict[int, str]:
-    return {
-        season["season_num"]: season["poster_url"]
-        for season in entry.get("seasons", [])
+def _diff(before: tuple[str, Entry] | None, after: tuple[str, Entry] | None) -> str:
+    """The change from one entry file, by name and content, to another."""
+
+    def side(prefix: str, file: tuple[str, Entry] | None) -> tuple[str, list[str]]:
+        if file is None:
+            return "/dev/null", []
+        name, entry = file
+        return f"{prefix}/{name}", entry_json(entry).splitlines(keepends=True)
+
+    old_name, old = side("a", before)
+    new_name, new = side("b", after)
+    return "".join(difflib.unified_diff(old, new, old_name, new_name))
+
+
+def _updated(held: Entry, form: IssueForm) -> Entry:
+    """The entry *held* with everything the form gives in place of its own."""
+    given = form.entry
+    names = {
+        name: value
+        for name in ("title", "year", *IDENTITY_FIELDS)
+        if (value := given.get(name)) is not None
     }
+    return merge_entry(validate_entry({**held, **names}), given, overwrite=True)
 
 
-def is_replacement(
-    existing: Entry,
-    parsed: ParsedContribution,
-) -> bool:
-    """Check if the contribution replaces metadata, an identifier, artwork or theme."""
-    if parsed.title != existing["title"]:
-        return True
-    if (
-        existing.get("year") is not None
-        and parsed.year is not None
-        and parsed.year != existing.get("year")
-    ):
-        return True
-    for id_field in IDENTITY_FIELDS:
-        new: object = getattr(parsed, id_field)
-        current = existing.get(id_field)
-        if current is not None and new is not None and new != current:
-            return True
-    for art_field, new in parsed.art.items():
-        old = existing.get(art_field)
-        # ty: ignore[missing-union-attribute] -- it widens .get() over mixed keys to any value
-        if old and new.strip() != old.strip():
-            return True
-
-    old_yt = existing.get("youtube_id_overturedb")
-    themerr_yt = (existing.get("youtube_id_themerrdb") or "").strip()
-    if (
-        old_yt
-        and parsed.youtube_id
-        and parsed.youtube_id.strip() != old_yt.strip()
-        and parsed.youtube_id.strip() != themerr_yt
-    ):
-        return True
-
-    if old_yt and parsed.no_theme:
-        return True
-
-    if parsed.media_type == "show" and parsed.seasons:
-        held = _season_posters(existing)
-        return any(
-            held.get(season["season_num"], season["poster_url"]) != season["poster_url"]
-            for season in parsed.seasons
-        )
-
-    return False
-
-
-def _update_entry(
-    existing_entry: Entry,
-    parsed: ParsedContribution,
-    rel_path: str,
-) -> tuple[Entry, str]:
-    updated: dict[str, object] = {**existing_entry}
-    updated["title"] = parsed.title
-    if parsed.year is not None:
-        updated["year"] = parsed.year
-
-    for id_field in IDENTITY_FIELDS:
-        if (value := getattr(parsed, id_field)) is not None:
-            updated[id_field] = value
-
-    updated.update(parsed.art)
-    if parsed.seasons:
-        updated["seasons"] = _merged_seasons(
-            existing_entry.get("seasons", []), parsed.seasons
-        )
-    if parsed.youtube_id and parsed.youtube_id != updated.get("youtube_id_themerrdb"):
-        updated["youtube_id_overturedb"] = parsed.youtube_id
-    # A contributed theme means the title has one after all.
-    if parsed.youtube_id:
-        updated.pop("no_theme", None)
-    elif parsed.no_theme:
-        updated["youtube_id_overturedb"] = None
-        updated["no_theme"] = True
-
-    validated = validate_entry(updated)
-    diff_lines = difflib.unified_diff(
-        entry_json(existing_entry).splitlines(keepends=True),
-        entry_json(validated).splitlines(keepends=True),
-        fromfile=f"a/{rel_path}",
-        tofile=f"b/{rel_path}",
-    )
-    return validated, "".join(diff_lines)
-
-
-def _remove_entry(
-    parsed: ParsedContribution,
-    index: EntryIndex,
-    existing_path: Path | None,
-    repo_root: Path,
-) -> dict[str, Any]:
-    if existing_path is None:
-        raise ValueError("Removal needs the identifiers of an existing entry.")
-    target_rel = existing_path.relative_to(repo_root).as_posix()
-    if not reason_text(parsed.modification_reason):
-        raise ValueError(
-            f"Removing `{target_rel}` needs a reason: edit the issue and explain "
-            "why in 'Reason for modification'."
-        )
-    existing_entry = index.entries[existing_path]
-    diff = "".join(
-        difflib.unified_diff(
-            entry_json(existing_entry).splitlines(keepends=True),
-            [],
-            fromfile=f"a/{target_rel}",
-            tofile="/dev/null",
+def _no_changes(name: str, held: Entry, form: IssueForm) -> NoChangesError:
+    theme = form.entry["youtube_id_overturedb"]
+    return NoChangesError(
+        f"No changes or additions detected for `{name}`. "
+        + (
+            "The submitted YouTube theme is already active via ThemerrDB, "
+            "and no other fields were modified."
+            if theme and theme == held["youtube_id_themerrdb"]
+            else "All submitted values match the existing entry."
         )
     )
-    return {
-        "status": "ok",
-        "additions": {},
-        "deletions": [target_rel],
-        "entry": None,
-        "previous": existing_entry,
-        "removed": True,
-        "target": target_rel,
-        "previous_target": target_rel,
-        "is_modification": True,
-        "is_addition": False,
-        "modification_reason": parsed.modification_reason,
-        "diff": diff,
-        "media_comparison": format_media_comparison(existing_entry, None),
-    }
 
 
-def format_media_comparison(existing: Entry | None, updated: Entry | None) -> str:
-    """Format markdown comparing changed artwork and theme fields inline."""
-    season_nums = sorted(
-        {
-            number
-            for entry in (existing, updated)
-            if entry is not None
-            for number in _season_posters(entry)
-        }
-    )
-
-    # Both sides list every field in entry order, so the lines follow it.
-    def selections(entry: Entry | None) -> dict[str, str | None]:
-        theme = entry and entry["youtube_id_overturedb"]
-        posters = _season_posters(entry) if entry else {}
-        # ty: ignore[invalid-explicit-return] -- it widens .get() over mixed keys to any value
-        return {
-            **{label: entry and entry.get(name) for name, label in ART_LABELS.items()},
-            **{f"Season {num} Poster": posters.get(num) for num in season_nums},
-            "YouTube Theme": f"https://www.youtube.com/watch?v={theme}"
-            if theme
-            else None,
-        }
-
-    old, new = selections(existing), selections(updated)
-    lines: list[str] = []
-    for label in old:
-        before, after = old[label], new[label]
-        if before == after:
-            continue
-        links = [
-            f"[{name}]({quote(url, safe='/:?=&%#+,.-_~')})" if url else "_None_"
-            for name, url in (("Old", before), ("New", after))
-        ]
-        lines.append(f"- **{label}:** {' | '.join(links)}")
-    return "\n".join(lines)
-
-
-def process_contribution(parsed: ParsedContribution, repo_root: Path) -> dict[str, Any]:
+def process_contribution(form: IssueForm, repo_root: Path) -> Contribution:
     """Plan one contribution against the catalog at *repo_root*, writing nothing.
 
-    Returns:
-        The file changes (``additions`` by path, ``deletions``), the entry
-        before and after, and what the review shows.
+    Raises:
+        NoChangesError: When the catalog already holds what the form gives.
+        ValueError: Naming what the issue needs to change.
     """
     index = EntryIndex.load(repo_root)
-    candidate = build_candidate_entry(parsed)
-    existing_path = index.find(candidate)
-    if parsed.remove:
-        return _remove_entry(parsed, index, existing_path, repo_root)
 
-    has_media = bool(
-        parsed.art or parsed.seasons or parsed.youtube_id or parsed.no_theme
-    )
-    if existing_path is None and not has_media:
-        raise ValueError(
-            "New entry contributions must include at least one artwork URL "
-            "(poster, background or season poster) "
-            "or YouTube theme ID."
-        )
+    def repo_path(path: Path) -> str:
+        return path.relative_to(repo_root).as_posix()
 
-    media_comparison = ""
-    existing_entry: Entry | None = None
-    previous_target: str | None = None
-    if existing_path is not None:
-        target_rel = existing_path.relative_to(repo_root).as_posix()
-        previous_target = target_rel
-        existing_entry = index.entries[existing_path]
-        is_modification = is_replacement(existing_entry, parsed)
-        if is_modification and not reason_text(parsed.modification_reason):
+    path = index.find(form.entry)
+    if path is None:
+        if form.remove:
+            raise ValueError("Removal needs the identifiers of an existing entry.")
+        if not has_media(form.entry):
             raise ValueError(
-                f"Replacing a value in `{target_rel}` needs a reason: edit the "
-                "issue and explain why in 'Reason for modification'."
+                "New entry contributions must include at least one artwork URL "
+                "(poster, background or season poster) "
+                "or YouTube theme ID."
             )
-        validated, diff = _update_entry(existing_entry, parsed, target_rel)
-        if not diff.strip():
-            themerr_id = existing_entry.get("youtube_id_themerrdb")
-            if parsed.youtube_id and parsed.youtube_id == themerr_id:
-                raise NoChangesError(
-                    f"No changes or additions detected for `{target_rel}`. "
-                    "The submitted YouTube theme is already active via ThemerrDB, "
-                    "and no other fields were modified."
-                )
-            raise NoChangesError(
-                f"No changes or additions detected for `{target_rel}`. "
-                "All submitted values match the existing entry."
-            )
-        media_comparison = format_media_comparison(existing_entry, validated)
-        target_path = index.update(existing_path, validated)
-        if target_path != existing_path:
-            moved = target_path.relative_to(repo_root).as_posix()
-            diff = diff.replace(f"+++ b/{target_rel}", f"+++ b/{moved}", 1)
-            target_rel = moved
-    else:
-        target_path = entry_path(candidate, repo_root / "data")
-        target_rel = target_path.relative_to(repo_root).as_posix()
-        validated = validate_entry(candidate)
-        is_modification = False
-        media_comparison = format_media_comparison(None, validated)
-        diff_lines = difflib.unified_diff(
-            [],
-            entry_json(validated).splitlines(keepends=True),
-            fromfile="/dev/null",
-            tofile=f"b/{target_rel}",
+        name = repo_path(entry_path(form.entry, repo_root / "data"))
+        return Contribution(
+            previous=None,
+            entry=form.entry,
+            additions={name: entry_json(form.entry)},
+            deletions=[],
+            diff=_diff(None, (name, form.entry)),
         )
-        diff = "".join(diff_lines)
 
-    return {
-        "status": "ok",
-        "additions": {target_rel: entry_json(validated)},
-        "deletions": [previous_target]
-        if previous_target and previous_target != target_rel
-        else [],
-        "entry": validated,
-        "previous": existing_entry,
-        "removed": False,
-        "target": target_rel,
-        "previous_target": previous_target,
-        "is_modification": is_modification,
-        "is_addition": existing_path is not None and not is_modification,
-        "modification_reason": parsed.modification_reason if is_modification else None,
-        "diff": diff,
-        "media_comparison": media_comparison,
-        "media_type": validated["media_type"],
-        "title": validated["title"],
-        "year": validated.get("year"),
-        "tmdb_id": validated.get("tmdb_id"),
-        "tvdb_id": validated.get("tvdb_id"),
-        "imdb_id": validated.get("imdb_id"),
-        "youtube_id": validated.get("youtube_id_overturedb"),
-    }
+    held, held_name = index.entries[path], repo_path(path)
+    replaces = form.remove or bool(replaced_fields(held, form.entry))
+    if replaces and form.reason is None:
+        action = "Removing" if form.remove else "Replacing a value in"
+        raise ValueError(
+            f"{action} `{held_name}` needs a reason: edit the issue and explain "
+            "why in 'Reason for modification'."
+        )
+    if form.remove:
+        return Contribution(
+            previous=held,
+            entry=None,
+            additions={},
+            deletions=[held_name],
+            diff=_diff((held_name, held), None),
+            reason=form.reason,
+        )
+    updated = _updated(held, form)
+    if updated == held:
+        raise _no_changes(held_name, held, form)
+    name = repo_path(index.update(path, updated))
+    return Contribution(
+        previous=held,
+        entry=updated,
+        additions={name: entry_json(updated)},
+        deletions=[held_name] if name != held_name else [],
+        diff=_diff((held_name, held), (name, updated)),
+        reason=form.reason if replaces else None,
+    )

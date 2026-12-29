@@ -14,7 +14,7 @@
   "collections": [
     {
       "title": "Collectionless",
-      "sort_title": "~_Collectionless",
+      "sort_title_format": "~_Collectionless",
       "order_type": "title.asc",
       "criteria": {
         "movie": {

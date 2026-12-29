@@ -61,43 +61,27 @@ def _has_curated_fields(entry: Entry) -> bool:
     )
 
 
-def _clear_removed_theme(
-    existing_path: Path, index: EntryIndex, imdb_id: str | None
+def _set_theme(
+    path: Path, index: EntryIndex, youtube_id: str | None, imdb_id: str | None
 ) -> str:
-    """Clear an upstream theme ThemerrDB removed, dropping empty stubs."""
-    existing = index.entries[existing_path]
-    if existing["youtube_id_themerrdb"] is None:
+    """Give an entry ThemerrDB's theme and an IMDb ID it lacks.
+
+    Without a theme, an entry that holds nothing else is removed.
+    """
+    existing = index.entries[path]
+    if youtube_id is None and existing["youtube_id_themerrdb"] is None:
         return "skipped_no_theme"
-    updated: Entry = {**existing, "youtube_id_themerrdb": None}
-    if not _has_curated_fields(updated):
-        index.remove(existing_path)
+    updated: Entry = {**existing, "youtube_id_themerrdb": youtube_id}
+    if youtube_id is None and not _has_curated_fields(updated):
+        index.remove(path)
         return "removed"
     if imdb_id and updated.get("imdb_id") is None and "imdb_id" in updated:
         updated["imdb_id"] = imdb_id
-    validate_entry(updated)
-    index.update(existing_path, updated)
-    return "updated"
-
-
-def _update_existing(
-    existing_path: Path,
-    index: EntryIndex,
-    youtube_id: str,
-    *,
-    imdb_id: str | None = None,
-) -> str:
-    """Update the imported theme and fill a missing IMDb ID, keeping curated fields."""
-    existing = index.entries[existing_path]
-    updated: Entry = {**existing, "youtube_id_themerrdb": youtube_id}
-    if imdb_id and updated.get("imdb_id") is None and "imdb_id" in updated:
-        updated["imdb_id"] = imdb_id
-    if updated["youtube_id_overturedb"] == youtube_id:
+    if youtube_id and updated["youtube_id_overturedb"] == youtube_id:
         updated["youtube_id_overturedb"] = None
     if updated == existing:
         return "skipped_unchanged"
-    validate_entry(updated)
-
-    index.update(existing_path, updated)
+    index.update(path, validate_entry(updated))
     return "updated"
 
 
@@ -135,12 +119,7 @@ def _create_new_entry(
         media_type, title, tmdb_id=tmdb_id, youtube_id_themerrdb=youtube_id, **fields
     )
 
-    target_path = entry_path(entry, data_dir)
-    if target_path.exists():
-        raise ValueError(f"Refusing to overwrite unmatched entry: {target_path}")
-
-    index.put(target_path, entry)
-
+    index.put(entry_path(entry, data_dir), entry)
     return "added"
 
 
@@ -180,9 +159,7 @@ def process_themerr_item(
             clean_imdb_id and existing.get("imdb_id") not in {None, clean_imdb_id}
         ):
             raise ValueError(f"Conflicting identifiers for {existing_path}")
-        if not youtube_id:
-            return _clear_removed_theme(existing_path, index, clean_imdb_id)
-        return _update_existing(existing_path, index, youtube_id, imdb_id=clean_imdb_id)
+        return _set_theme(existing_path, index, youtube_id, clean_imdb_id)
 
     if not youtube_id:
         return "skipped_no_theme"
@@ -199,13 +176,12 @@ def process_themerr_item(
 
 
 def plan_import(
-    themerr_dir: Path, overture_dir: Path, *, limit: int | None = None
-) -> tuple[dict[str, int], list[str], dict[Path, Entry], dict[Path, Entry]]:
-    """Plan applying ThemerrDB to the catalog, writing nothing.
+    themerr_dir: Path, root: Path, *, limit: int | None = None
+) -> tuple[dict[str, int], dict[Path, Entry], dict[Path, Entry]]:
+    """Plan applying ThemerrDB to the catalog under *root*, writing nothing.
 
     Returns:
-        The counts, the titles that lose their OvertureDB theme because
-        ThemerrDB now uses the same video, and the entries before and after.
+        The counts, and the entries before and after.
 
     Raises:
         ValueError: When *limit* is not positive or a ThemerrDB folder is missing.
@@ -220,8 +196,8 @@ def plan_import(
     for _, folder in targets:
         if not folder.is_dir():
             raise ValueError(f"ThemerrDB directory does not exist: {folder}")
-    data_dir = overture_dir / "data"
-    index = EntryIndex.load(overture_dir)
+    data_dir = root / "data"
+    index = EntryIndex.load(root)
     original_entries = dict(index.entries)
 
     stats: dict[str, int] = {
@@ -258,32 +234,18 @@ def plan_import(
 
             stats[outcome] += 1
 
-    lost = sorted(
-        entry["title"]
-        for path, entry in index.entries.items()
-        if path in original_entries
-        and original_entries[path]["youtube_id_overturedb"]
-        and not entry["youtube_id_overturedb"]
-    )
-    return stats, lost, original_entries, index.entries
+    return stats, original_entries, index.entries
 
 
 def import_themerrdb(
     themerr_dir: Path, root: Path, *, limit: int | None = None
-) -> tuple[dict[str, int], list[str]]:
-    """Publish ThemerrDB's changes to the catalog as one signed commit on ``main``.
-
-    Returns:
-        The counts and the titles that lost their OvertureDB theme.
-    """
-    result: tuple[dict[str, int], list[str]] = ({}, [])
+) -> dict[str, int]:
+    """Publish ThemerrDB's changes as one signed commit on ``main``; count them."""
+    stats: dict[str, int] = {}
 
     def prepare(candidate: Path) -> publication.Commit | None:
-        nonlocal result
-        stats, lost, original, planned = plan_import(
-            themerr_dir, candidate, limit=limit
-        )
-        result = stats, lost
+        nonlocal stats
+        stats, original, planned = plan_import(themerr_dir, candidate, limit=limit)
         if stats["skipped_error"]:
             raise ValueError("ThemerrDB import contains errors; nothing was published")
         additions, deletions = planned_file_changes(original, planned, candidate)
@@ -297,7 +259,7 @@ def import_themerrdb(
         return headline, "", additions, deletions
 
     publication.publish(os.environ["GITHUB_REPOSITORY"], root, prepare, lambda: True)
-    return result
+    return stats
 
 
 def main() -> int:
@@ -310,33 +272,19 @@ def main() -> int:
         help="Path to a checkout of ThemerrDB's database branch",
     )
     parser.add_argument(
-        "--overture-dir",
-        type=Path,
-        default=ROOT,
-        help="Path to OvertureDB root directory",
-    )
-    parser.add_argument(
         "--limit",
         type=int,
         default=None,
         help="Limit number of items processed (for debugging)",
     )
-    parser.add_argument("--output", type=Path, help="Write import counts as JSON")
     args = parser.parse_args()
 
     print("Starting ThemerrDB import...")
     try:
-        stats, lost_themes = import_themerrdb(
-            themerr_dir=args.themerr_dir.resolve(),
-            root=args.overture_dir.resolve(),
-            limit=args.limit,
-        )
+        stats = import_themerrdb(args.themerr_dir.resolve(), ROOT, limit=args.limit)
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"Import failed: {exc}", file=sys.stderr)
         return 1
-
-    if args.output:
-        args.output.write_text(json.dumps({**stats, "lost_themes": lost_themes}))
 
     print("\n--- ThemerrDB Import Summary ---")
     for key, count in stats.items():

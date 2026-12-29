@@ -11,23 +11,21 @@ after the ThemerrDB import.
 
 ## Published files
 
-Each schema version has a self-contained bundle under `v<schema_version>/`
-(currently `v5/`), mirrored at the root for compatibility:
+The catalog is published in a directory named after its schema version, now
+`v5/`, and everything that does not depend on that version beside it:
 
-| File                                                                  | Contents                                                   |
-| --------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `v5/catalog.jsonl`, `catalog.jsonl`                                   | A header line, then one entry per line                     |
-| `v5/catalog.jsonl.gz`, `catalog.jsonl.gz`                             | The same, gzip-compressed, which Overture downloads        |
-| `v5/SHA256SUMS`, `SHA256SUMS`                                         | Checksums of the files in that directory                   |
-| `v5/schema/entry.schema.json`, `schema/entry.schema.json`             | The JSON Schema of an entry                                |
-| `v5/schema/catalog.schema.json`, `schema/catalog.schema.json`         | The JSON Schema of the header line                         |
-| `v5/THIRD_PARTY_NOTICES.md`, `v5/licenses/` (`THIRD_PARTY_NOTICES.md`, `licenses/`) | Licenses of the data the catalog derives from |
-| `presets.json`                                                        | Every collection preset, which Overture's gallery reads    |
-| `presets/<preset>/`                                                   | The images presets keep in the repository                  |
-| `stats.json`                                                          | Totals and coverage                                        |
-| `stats-light.svg`, `stats-dark.svg`                                   | The statistics dashboard shown on the README and this site |
-| `schema/preset.schema.json`                                           | The JSON Schema of a preset, generated from Overture       |
-| `schema/preset-vocabulary.json`                                       | What presets may test, and where, generated from Overture  |
+| File                                       | Contents                                                   |
+| ------------------------------------------ | ---------------------------------------------------------- |
+| `v5/catalog.jsonl`                         | A header line, then one entry per line                     |
+| `v5/catalog.jsonl.gz`                      | The same, gzip-compressed, which Overture downloads        |
+| `v5/schema/entry.schema.json`              | The JSON Schema of an entry                                |
+| `v5/schema/catalog.schema.json`            | The JSON Schema of the header line                         |
+| `presets.json`                             | Every collection preset, which Overture's gallery reads    |
+| `presets/<preset>/`                        | The images presets keep in the repository                  |
+| `stats.json`                               | Totals and coverage                                        |
+| `stats-light.svg`, `stats-dark.svg`        | The statistics dashboard shown on the README and this site |
+| `SHA256SUMS`, `v5/SHA256SUMS`              | Checksums of the files in that directory                   |
+| `THIRD_PARTY_NOTICES.md`, `licenses/`      | Licenses of the data the catalog derives from, also in `v5/` |
 
 The build is reproducible: the same commit builds the same bytes.
 

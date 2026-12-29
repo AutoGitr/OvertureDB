@@ -6,36 +6,37 @@ lazy import os
 lazy import re
 lazy import tempfile
 lazy import time
+lazy from collections.abc import Container, Iterable
 lazy from dataclasses import dataclass
-lazy from http.client import HTTPMessage
 lazy from pathlib import Path
-lazy from typing import IO, Any, override
-lazy from urllib.request import HTTPRedirectHandler, Request, build_opener
+lazy from typing import Any
+lazy from urllib.request import Request, build_opener
 lazy from zipfile import BadZipFile
 
 lazy from schema.contract import (
     ENTRY_FOLDERS,
-    IDENTITY_FIELDS,
     Entry,
-    art_source,
-    preset_art_urls,
-    preset_requires,
+    season_posters,
     theme_length_problem,
 )
 lazy from scripts import github, publication
 lazy from scripts.catalog import (
     ROOT,
+    CheckedRedirects,
     TransientError,
     art_fields,
     art_urls,
     aspect_problem,
     check_art_url,
+    preset_art,
+    preset_provider_art,
     public_https_destination,
     resolution_warning,
     theme_problem,
     theme_seconds,
 )
 lazy from scripts.contribution import (
+    Contribution,
     NoChangesError,
     parse_issue_form,
     process_contribution,
@@ -45,9 +46,15 @@ lazy from scripts.import_bulk_export import (
     EFFECTS,
     OUTCOME_LABELS,
     OUTCOMES,
+    change_lines,
+    entry_changes,
     import_bulk_export,
 )
-lazy from scripts.preset_contribution import process_preset
+lazy from scripts.preset_contribution import (
+    PresetContribution,
+    check_preset,
+    process_preset,
+)
 
 KINDS = frozenset({"movie", "show", "collection", "bulk", "preset"})
 #: The kind label each contribution form's title starts with. GitHub leaves a
@@ -76,15 +83,16 @@ _MAX_LISTED_ERRORS = 50
 #: The largest preview, which leaves room in a comment for what surrounds it.
 _MAX_PREVIEW_BYTES = 55_000
 MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
+GUIDELINES = (
+    "https://autogitr.github.io/Overture/overturedb/contributing/selection-guidelines"
+)
 
 
 @dataclass(slots=True, frozen=True)
 class Plan:
     """What approving a contribution issue would commit, and its preview."""
 
-    kind: str
     headline: str
-    commit_body: str
     preview_body: str
     fingerprint: str
     additions: dict[str, str | bytes]
@@ -154,23 +162,8 @@ def is_admin(repo: str, actor: str) -> bool:
     return _permission(repo, actor) == "admin"
 
 
-class AttachmentRedirectHandler(HTTPRedirectHandler):
-    """Follow an attachment's redirects only to GitHub's attachment hosts."""
-
-    max_redirections = 3
-
-    @override
-    def redirect_request(
-        self,
-        req: Request,
-        fp: IO[bytes],
-        code: int,
-        msg: str,
-        headers: HTTPMessage,
-        newurl: str,
-    ) -> Request | None:
-        public_https_destination(newurl, allowed_hosts=ATTACHMENT_HOSTS)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+def _check_attachment_host(url: str) -> None:
+    public_https_destination(url, allowed_hosts=ATTACHMENT_HOSTS)
 
 
 def download_attachment(url: str, limit: int) -> bytes:
@@ -180,7 +173,7 @@ def download_attachment(url: str, limit: int) -> bytes:
     public_https_destination(url, allowed_hosts={"github.com"})
     # HTTPS and host validated above; redirects undergo the same validation.
     request = Request(url, headers={"User-Agent": "OvertureDB"})  # ruff: ignore[suspicious-url-open-usage]
-    opener = build_opener(AttachmentRedirectHandler())
+    opener = build_opener(CheckedRedirects(_check_attachment_host))
     deadline = time.monotonic() + 60
     data = bytearray()
     with opener.open(request, timeout=20) as response:
@@ -214,26 +207,50 @@ def fenced(value: str, language: str = "text") -> str:
     return f"{fence}{language}\n{value}\n{fence}"
 
 
+def _check_art(
+    art: Iterable[tuple[str, str]], reviewed: Container[str] = ()
+) -> list[str]:
+    """Reject what Catalog Health would report about *art*, and return its warnings.
+
+    Each link comes with its kind. All of it must be reachable; what was not
+    *reviewed* before must follow the 1% rule, and is warned about below the
+    recommended resolution.
+    """
+    warnings: list[str] = []
+    for kind, url in sorted(set(art)):
+        size = check_art_url(url)
+        if url in reviewed or size is None:
+            continue
+        if problem := aspect_problem(kind, *size):
+            raise ValueError(
+                f"The {kind} {url} is {problem}. "
+                f"See the 1% rule in the selection guidelines: {GUIDELINES}"
+            )
+        if warning := resolution_warning(kind, *size):
+            warnings.append(f"The {kind} {url} is {warning}.")
+    return warnings
+
+
+def _warning_section(warnings: list[str]) -> list[str]:
+    if not warnings:
+        return []
+    lines = [
+        "[!WARNING]",
+        (
+            "Below the recommended resolution. Approve only if nothing better exists; "
+            f"see the selection guidelines: {GUIDELINES}"
+        ),
+        *(f"- {warning}" for warning in warnings),
+    ]
+    return ["\n".join(f"> {line}" for line in lines)]
+
+
 def check_submission(entry: Entry, previous: Entry | None) -> list[str]:
     """Reject what Catalog Health would report, and return its warnings.
 
-    All artwork must be reachable. New artwork must follow the 1% rule and is
-    warned about below the recommended resolution, and a new theme must play
-    and last 20 seconds to 10 minutes.
+    A new theme must play and last 20 seconds to 10 minutes.
     """
-    warnings: list[str] = []
-    existing: set[str] = art_urls([previous]) if previous else set()
-    for art_kind, url in sorted(set(art_fields(entry))):
-        size = check_art_url(url)
-        if url in existing or size is None:
-            continue
-        if problem := aspect_problem(art_kind, *size):
-            raise ValueError(
-                f"The {art_kind} {url} is {problem}. "
-                "See the 1% rule in the selection guidelines: https://autogitr.github.io/Overture/overturedb/contributing/selection-guidelines"
-            )
-        if warning := resolution_warning(art_kind, *size):
-            warnings.append(f"The {art_kind} {url} is {warning}.")
+    warnings = _check_art(art_fields(entry), art_urls([previous] if previous else []))
     theme = entry["youtube_id_overturedb"]
     if theme and theme != (previous and previous["youtube_id_overturedb"]):
         try:
@@ -249,101 +266,69 @@ def check_submission(entry: Entry, previous: Entry | None) -> list[str]:
     return warnings
 
 
-def _digest(value: object) -> str:
+def _fingerprint(issue: dict[str, Any], reviewed: object) -> str:
+    """Identify the issue as it stands and what its preview shows of the catalog."""
+    form = [contribution_kind(issue), issue["title"], issue["body"] or "", reviewed]
     return hashlib.sha256(
-        json.dumps(
-            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8")
+        json.dumps(form, sort_keys=True, default=bytes.hex).encode()
     ).hexdigest()
 
 
-def _flat_fields(entry: Entry) -> dict[str, object]:
-    flat: dict[str, object] = {
-        key: value for key, value in entry.items() if key != "seasons"
-    }
-    for season in entry.get("seasons", []):
-        flat[f"seasons/{season['season_num']}"] = season
-    return flat
+def _changed_values(result: Contribution) -> list[tuple[str, object, object]]:
+    """Each value the contribution changes, as it was and becomes.
 
+    An approval holds while these do, whatever else changes on ``main``.
+    """
 
-def _entry_changes(before: Entry | None, after: Entry | None) -> dict[str, Any]:
-    if before is None:
-        return {"created": after}
-    if after is None:
-        return {"removed": before}
-    old, new = _flat_fields(before), _flat_fields(after)
-    return {
-        "identities": {field: before.get(field) for field in IDENTITY_FIELDS},
-        "fields": {
-            key: [old.get(key), new.get(key)]
-            for key in sorted(old.keys() | new.keys())
-            if old.get(key) != new.get(key)
-        },
-    }
+    def values(entry: Entry | None) -> dict[str, object]:
+        if entry is None:
+            return {}
+        posters = season_posters(entry).items()
+        return {
+            **entry,
+            "seasons": None,
+            **{f"seasons.{number}": url for number, url in posters},
+        }
+
+    before, after = values(result.previous), values(result.entry)
+    return [
+        (name, before.get(name), after.get(name))
+        for name in sorted(before | after)
+        if before.get(name) != after.get(name)
+    ]
 
 
 def _evaluate_single(issue: dict[str, Any], root: Path) -> Plan:
-    parsed = parse_issue_form(issue["body"] or "", sorted(issue_labels(issue)))
-    result = process_contribution(parsed, root)
-    warnings = (
-        check_submission(result["entry"], result["previous"]) if result["entry"] else []
-    )
-    if result["removed"]:
+    form = parse_issue_form(issue["body"] or "", sorted(issue_labels(issue)))
+    result = process_contribution(form, root)
+    warnings = check_submission(result.entry, result.previous) if result.entry else []
+    if result.entry is None:
         action = "Remove"
-        subject = result["previous"]
     else:
-        action = "Update" if result["previous"] is not None else "Add"
-        subject = result["entry"]
-    year = f" ({subject['year']})" if subject.get("year") else ""
+        action = "Update" if result.previous else "Add"
+    subject = result.entry or result.previous or form.entry
+    year = f" ({released})" if (released := subject.get("year")) else ""
     headline = (
-        f"{action} {parsed.media_type}: {subject['title']}{year} (#{issue['number']})"
+        f"{action} {subject['media_type']}: {subject['title']}{year} "
+        f"(#{issue['number']})"
     )
-    sections: list[str] = []
-    if warnings:
-        sections.append(
-            "\n".join(
-                [
-                    "> [!WARNING]",
-                    (
-                        "> Below the recommended resolution. Approve only if "
-                        "nothing better exists; see the selection guidelines: "
-                        "https://autogitr.github.io/Overture/overturedb/contributing/selection-guidelines"
-                    ),
-                    *(f"> - {warning}" for warning in warnings),
-                ]
-            )
-        )
-    if reason := result.get("modification_reason"):
-        sections.append(f"**Reason:** {reason}")
-    if comparison := result.get("media_comparison"):
-        sections.append(comparison)
-    sections.append(fenced(result["diff"].rstrip("\n"), "diff"))
-    fingerprint = _digest(
-        {
-            "kind": parsed.media_type,
-            "title": issue["title"],
-            "body": issue["body"] or "",
-            "changes": _entry_changes(result["previous"], result["entry"]),
-        }
-    )
+    sections = _warning_section(warnings)
+    if result.reason:
+        sections.append(f"**Reason:** {result.reason}")
+    if lines := change_lines(entry_changes(result.previous, result.entry)):
+        sections.append("\n".join(lines))
+    sections.append(fenced(result.diff.rstrip("\n"), "diff"))
     return Plan(
-        kind=parsed.media_type,
         headline=headline,
-        commit_body=f"Closes #{issue['number']}",
         preview_body="\n\n".join(sections),
-        fingerprint=fingerprint,
-        additions=result["additions"],
-        deletions=result["deletions"],
-        is_modification=bool(result.get("is_modification")),
+        fingerprint=_fingerprint(
+            issue,
+            [_changed_values(result), sorted(result.additions), result.deletions],
+        ),
+        additions=result.additions,
+        deletions=result.deletions,
+        is_modification=result.reason is not None,
     )
-
-
-def _format_conflict_message(message: str) -> str:
-    match = re.match(r"^Conflicting (\w+): existing=([^,]+), incoming=(.+)$", message)
-    if match:
-        field, existing, incoming = match.groups()
-        return f"Conflicting `{field}`: existing=`{existing}`, incoming=`{incoming}`"
-    return message
 
 
 def format_bulk_errors(errors: list[str]) -> str:
@@ -357,7 +342,7 @@ def format_bulk_errors(errors: list[str]) -> str:
     for err in errors[:_MAX_LISTED_ERRORS]:
         if ": " in err:
             name, _, message = err.partition(": ")
-            lines.append(f"- `{name}`: {_format_conflict_message(message)}")
+            lines.append(f"- `{name}`: {message}")
         else:
             lines.append(f"- {err}")
     if count > _MAX_LISTED_ERRORS:
@@ -459,7 +444,6 @@ def _evaluate_bulk(issue: dict[str, Any], root: Path, *, overwrite: bool) -> Pla
     with tempfile.TemporaryDirectory() as directory:
         archive = Path(directory) / "selections.zip"
         download_archive(issue["body"] or "", archive)
-        archive_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
         result = import_bulk_export(
             overture_dir=root, archive_path=archive, overwrite=overwrite
         )
@@ -477,31 +461,19 @@ def _evaluate_bulk(issue: dict[str, Any], root: Path, *, overwrite: bool) -> Pla
     )
     summary = format_bulk_summary(result)
     preview_body = f"{summary}\n\n{result['review_markdown']}".strip()
-    fingerprint = _digest(
-        {
-            "kind": "bulk",
-            "title": issue["title"],
-            "body": issue["body"] or "",
-            "archive": archive_hash,
-            "overwrite": overwrite,
-            "additions": result["additions"],
-            "deletions": result["deletions"],
-        }
-    )
     return Plan(
-        kind="bulk",
         headline=headline,
-        commit_body=f"Closes #{issue['number']}",
         preview_body=preview_body,
-        fingerprint=fingerprint,
+        fingerprint=_fingerprint(issue, [result["additions"], result["deletions"]]),
         additions=result["additions"],
         deletions=result["deletions"],
         is_modification=counts["overwritten"] > 0,
     )
 
 
-def _preset_summary(preset: dict[str, Any], attached: dict[str, str]) -> str:
+def _preset_summary(result: PresetContribution) -> str:
     """The preset preview: what it adds, what it needs, and its images."""
+    preset = result.preset
     metadata = preset["preset"]
     title, category = metadata["title"], metadata["category"]
     rows = [
@@ -528,9 +500,10 @@ def _preset_summary(preset: dict[str, Any], attached: dict[str, str]) -> str:
             for collection in preset.get("collections", [])
         ),
     ]
-    requires = ", ".join(preset_requires(preset)) or "nothing beyond a library"
+    requires = ", ".join(result.requires) or "nothing beyond a library"
     images = [
-        f"![{path}]({attached.get(url, url)})" for path, url in preset_art_urls(preset)
+        f"![{path}]({result.attached.get(url, url)})"
+        for path, _, url in preset_art(preset)
     ]
     return "\n".join(
         [
@@ -538,59 +511,41 @@ def _preset_summary(preset: dict[str, Any], attached: dict[str, str]) -> str:
             "",
             *_table(["Adds", "Kind", "Media types"], rows),
             "",
-            f"**Needs:** {requires}",
+            *([] if result.removed else [f"**Needs:** {requires}"]),
             *(["", *images] if images else []),
         ]
     )
 
 
 def _evaluate_preset(issue: dict[str, Any], root: Path) -> Plan:
-    result = process_preset(issue["body"] or "", root, download_attachment)
+    result = process_preset(
+        issue["body"] or "", root, download_attachment, check_preset
+    )
     preset = result.preset
-    for path, url in [] if result.removed else preset_art_urls(preset):
-        if art_source(url) == "overturedb":
-            continue
-        kind = "poster" if ".poster." in path else "background"
-        if (size := check_art_url(url)) and (problem := aspect_problem(kind, *size)):
-            raise ValueError(f"The {kind} {url} is {problem}.")
+    warnings = [] if result.removed else _check_art(preset_provider_art(preset))
     if result.removed:
         action = "Remove"
     else:
         action = "Update" if result.is_modification else "Add"
     sections = [
+        *_warning_section(warnings),
         *([f"**Reason:** {result.reason}"] if result.reason else []),
         *(
             ["**Removes:** " + ", ".join(f"`{name}`" for name in result.deletions)]
             if result.removed
             else []
         ),
-        _preset_summary(preset, result.attached),
+        _preset_summary(result),
         *(
             []
             if result.removed
             else [fenced(json.dumps(preset, indent=2, ensure_ascii=False), "json")]
         ),
     ]
-    fingerprint = _digest(
-        {
-            "kind": "preset",
-            "title": issue["title"],
-            "body": issue["body"] or "",
-            "additions": {
-                name: hashlib.sha256(
-                    data if isinstance(data, bytes) else data.encode()
-                ).hexdigest()
-                for name, data in result.additions.items()
-            },
-            "deletions": result.deletions,
-        }
-    )
     return Plan(
-        kind="preset",
         headline=f"{action} preset: {preset['preset']['title']} (#{issue['number']})",
-        commit_body=f"Closes #{issue['number']}",
         preview_body="\n\n".join(sections),
-        fingerprint=fingerprint,
+        fingerprint=_fingerprint(issue, [result.additions, result.deletions]),
         additions=result.additions,
         deletions=result.deletions,
         is_modification=result.is_modification,
@@ -753,15 +708,15 @@ def approve_issue(
         OSError: Validation or publication did not complete.
     """
     plan: Plan | None = None
+    number = issue["number"]
 
     def prepare(candidate: Path) -> publication.Commit | None:
         nonlocal plan
         plan = approved_plan(repo, issue, comment, candidate)
         if plan is None:
             return None
-        return plan.headline, plan.commit_body, plan.additions, plan.deletions
+        return plan.headline, f"Closes #{number}", plan.additions, plan.deletions
 
-    number = issue["number"]
     try:
         commit_sha = publication.publish(
             repo, root, prepare, lambda: approval_is_current(repo, issue, comment)

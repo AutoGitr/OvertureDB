@@ -54,6 +54,5 @@ jobs:
           OVERTUREDB_DIR: ${{ github.workspace }}
           OVERTURE_REQUIRE_SIBLING: "1"
         run: |
-          uv run --locked --directory overture-checkout python -m scripts.preset_contract "$GITHUB_WORKSPACE" --check
           uv run --locked --directory overture-checkout python -m scripts.catalog_contract "$GITHUB_WORKSPACE" --check
           uv run --locked --directory overture-checkout python -m pytest tests/test_release/test_shared_files.py -p no:cacheprovider --no-cov

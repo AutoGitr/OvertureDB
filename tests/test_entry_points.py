@@ -13,7 +13,7 @@ def test_each_command_explains_itself(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    for name in ("catalog", "catalog_health", "import_themerrdb", "sync_labels"):
+    for name in ("catalog", "catalog_health", "import_themerrdb"):
         with subtests.test(name=name):
             monkeypatch.setattr("sys.argv", [f"{name}.py", "--help"])
             with pytest.raises(SystemExit) as stopped:

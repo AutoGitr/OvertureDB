@@ -37,10 +37,9 @@ workflows push.
 - `scripts/github.py` names the bot and makes every GitHub API call and push.
 - Every script reads and writes entries through `scripts/catalog.py`:
   `EntryIndex` finds an entry by any of its identifiers, `new_entry` builds
-  one with every field, `merge_ids` adds identifiers and refuses conflicting
-  ones, `ENTRY_FILE` matches entry file paths, and `entry_path`,
-  `planned_file_changes` and `write_changes` decide where and how an entry is
-  written.
+  one with every field, `merge_entry` adds to one and refuses conflicting
+  identifiers, and `entry_path`, `entry_json` and `planned_file_changes` decide
+  where and how an entry is written.
 - Rules on entry values come from `schema/contract.py`.
 
 ## Lint and type exceptions
@@ -56,11 +55,8 @@ site.
 ## Shared schema
 
 Every file in `schema/` but `__init__.py` is shared with Overture, and CI in
-both repositories fails while the copies differ. Overture generates
-`preset.schema.json` and `preset-vocabulary.json` from its models
-(`uv run python -m scripts.preset_contract ../OvertureDB`); never edit them by
-hand. After changing the schema, validate existing data and copy it from the
-sibling Overture checkout:
+both repositories fails while the copies differ. After changing the schema,
+validate existing data and copy it from the sibling Overture checkout:
 
 ```sh
 uv run python -m scripts.catalog_contract ../OvertureDB
@@ -69,6 +65,10 @@ uv run python -m scripts.catalog_contract ../OvertureDB
 Submit both repositories' changes together. Raise `SCHEMA_VERSION` or
 `PRESET_VERSION` for a change the other side cannot read; add no
 compatibility shims.
+
+Overture's own models say what a preset may hold. The bot asks
+`scripts/check_presets.py` in the Overture checkout named by `OVERTURE_DIR`,
+`../Overture` by default, and the checks above ask it about every preset.
 
 ## Documentation
 

@@ -139,7 +139,11 @@ def test_a_missing_executable_is_named() -> None:
         github.run("no-such-tool")
 
 
-def test_a_failed_command_reports_what_it_printed(subtests: pytest.Subtests) -> None:
+def test_a_failed_command_reports_what_it_printed(
+    subtests: pytest.Subtests, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Bash itself prints a warning when the locale is not installed.
+    monkeypatch.setenv("LC_ALL", "C")
     for script, message in (
         ("echo out; echo err >&2; exit 1", "^out\nerr$"),
         ("exit 1", "^bash command failed$"),

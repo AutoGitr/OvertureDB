@@ -51,7 +51,7 @@ exclude = [
     "**/__pycache__",
 ]
 pythonVersion = "3.15"
-pythonPlatform = "All"
+pythonPlatform = "Linux"
 typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
 reportImplicitOverride = "error"
@@ -65,7 +65,7 @@ reportImportCycles = "error"
 # cannot vary.
 [tool.ty.environment]
 python-version = "3.15"
-python-platform = "all"
+python-platform = "linux"
 extra-paths = ["typings"]
 
 [tool.ty.src]
@@ -105,57 +105,7 @@ preview = true
 explicit-preview-rules = true
 # The rule families Overture enforces, so both repositories hold one standard.
 select = [
-    "A",      # flake8-builtins: prevent shadowing Python built-ins
-    "ANN",    # flake8-annotations: every function says what it takes and returns
-    "ARG",    # flake8-unused-arguments: parameters a function never reads
-    "ASYNC",  # flake8-async: async/await hazard detection
-    "B",      # flake8-bugbear: common bugs, anti-patterns, and design flaws
-    "BLE",    # flake8-blind-except: an `except Exception` logs the traceback or raises again
-    "C4",     # flake8-comprehensions: optimal comprehension syntax
-    "C90",    # mccabe: cyclomatic complexity check
-    "D",      # pydocstyle: a docstring's one-line summary and layout, by the Google convention
-    "DTZ",    # flake8-datetimez: enforce timezone-aware datetimes
-    "E",      # pycodestyle errors
-    "ERA",    # eradicate: no commented-out code
-    "EXE",    # flake8-executable: executable bits and shebangs
-    "F",      # Pyflakes
-    "FA",     # flake8-future-annotations
-    "FIX",    # flake8-fixme: no TODO, FIXME, XXX or HACK left in the code
-    "FLY",    # flynt: f-strings over string joins
-    "FURB",   # refurb: modern Python idioms
-    "G",      # flake8-logging-format
-    "I",      # isort
-    "ICN",    # flake8-import-conventions
-    "INP",    # flake8-no-pep420: packages need __init__.py
-    "INT",    # flake8-gettext
-    "ISC",    # flake8-implicit-str-concat
-    "LOG",    # flake8-logging
-    "N",      # pep8-naming
-    "PERF",   # Perflint
-    "PGH",    # pygrep-hooks: explicit rule codes on ignore comments
-    "PIE",    # flake8-pie
-    "PL",     # Pylint
-    "PT",     # flake8-pytest-style
-    "PTH",    # flake8-use-pathlib
-    "PYI",    # flake8-pyi: type stub and annotation best practices
-    "Q",      # flake8-quotes
-    "RET",    # flake8-return
-    "RSE",    # flake8-raise
-    "RUF",    # Ruff-specific
-    "S",      # flake8-bandit
-    "SIM",    # flake8-simplify
-    "SLF",    # flake8-self
-    "SLOT",   # flake8-slots
-    "T10",    # flake8-debugger
-    "T20",    # flake8-print
-    "TC",     # flake8-type-checking
-    "TD",     # flake8-todos
-    "TID",    # flake8-tidy-imports
-    "TRY",    # tryceratops: narrow try bodies and log a caught exception with its traceback
-    "UP",     # pyupgrade
-    "W",      # pycodestyle warnings
-    "YTT",    # flake8-2020
-    "FBT",    # flake8-boolean-trap: a flag is passed by name, never as a bare True/False
+    "ALL",
     # Preview rules, each chosen by name:
     "bad-dunder-method-name",
     "class-as-data-structure", # a class that only holds data, better a dataclass
@@ -232,6 +182,9 @@ select = [
     "yield-in-context-manager-in-async-generator", # a yield inside a context manager of an async generator skips its cleanup
 ]
 ignore = [
+    "CPY", # LICENSE holds the copyright notice
+    "COM", # the formatter places trailing commas
+    "EM", # an exception's message is written where it is raised, saying what happened there
     "undocumented-magic-method", # Python defines what each magic method does
     "undocumented-public-init", # the Google style documents construction on the class
     "too-many-return-statements", # validation guards return early
@@ -248,7 +201,7 @@ convention = "google"
 "scripts/catalog.py" = ["print"]
 "scripts/catalog_health.py" = ["print"]
 "scripts/import_themerrdb.py" = ["print"]
-"scripts/sync_labels.py" = ["print"]
+"scripts/sync_labels.py" = ["print", "subprocess-without-shell-equals-true"]
 # Tests validate with assertions. A test's name says what holds, and its fakes
 # and fixtures are named for what they stand in for; an argument a fake ignores,
 # and JSON a test reads by key, is ``Any``.

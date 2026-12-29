@@ -4,11 +4,6 @@ name: Catalog Health
 # checked the same day.
 on:
   workflow_call:
-    inputs:
-      limit:
-        description: "Rotating entries to check, in addition to changed problem entries (optional)"
-        type: string
-        default: ""
     secrets:
       OVERTUREDB_CLIENT_ID:
         required: true
