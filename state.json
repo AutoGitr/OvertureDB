@@ -1291,8 +1291,8 @@
    "warnings": []
   },
   "data/collections/tmdb-158391.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:12ed2c850e68fbaaa4f40fd750c5faa2ddebd1e8",
+   "checked": "2027-01-02",
+   "hash": "v3:12ed2c850e68fbaaa4f40fd750c5faa2ddebd1e8",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/5QHJ5xdCjI5gjY5jHLYO5gtkw7u.jpg: 999x1500 is below the recommended 1000x1500"
@@ -4737,11 +4737,9 @@
    "warnings": []
   },
   "data/movies/tmdb-10010.json": {
-   "checked": "2026-12-12",
-   "hash": "v2:7bc7aa53198cbbb9bc2e33936d5880e00807ba65",
-   "problems": [
-    "youtube_id_themerrdb 0TBfK-ICHrE: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:7bc7aa53198cbbb9bc2e33936d5880e00807ba65",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-10011.json": {
@@ -4811,11 +4809,9 @@
    "warnings": []
   },
   "data/movies/tmdb-100271.json": {
-   "checked": "2026-12-12",
-   "hash": "v2:6570d3bf560424f9b0d5b26d658747ea56e862be",
-   "problems": [
-    "youtube_id_themerrdb xVbw_FIXpzI: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:6570d3bf560424f9b0d5b26d658747ea56e862be",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-10030.json": {
@@ -5353,11 +5349,9 @@
    "warnings": []
   },
   "data/movies/tmdb-10229.json": {
-   "checked": "2026-12-03",
-   "hash": "v2:b9525d8c5913b3cab380026b2f21aed8a4349e5a",
-   "problems": [
-    "youtube_id_themerrdb FoqNGjwh5gs: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:b9525d8c5913b3cab380026b2f21aed8a4349e5a",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-1023.json": {
@@ -6098,14 +6092,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-1053544.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:6978fbf40ca17e0e02484b104fb9a664a0e8fc06",
-   "problems": [
-    "youtube_id_themerrdb X31wrW_Qt5c: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-10538.json": {
    "checked": "2026-12-03",
    "hash": "v2:8ef0a49c9e9efc3b0d4a417a74876e05b395c228",
@@ -6437,11 +6423,9 @@
    "warnings": []
   },
   "data/movies/tmdb-106646.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:4f714faf4b6a13edd5df5e0c38651af5be0296de",
-   "problems": [
-    "youtube_id_themerrdb mRfAToRRWns: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:4f714faf4b6a13edd5df5e0c38651af5be0296de",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-10665.json": {
@@ -6691,11 +6675,9 @@
    "warnings": []
   },
   "data/movies/tmdb-1077782.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:6328cab9e9efdd88fdb29de89d823edca0083f99",
-   "problems": [
-    "youtube_id_themerrdb crKdOrOK_Hw: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:6328cab9e9efdd88fdb29de89d823edca0083f99",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-10781.json": {
@@ -6981,11 +6963,9 @@
    "warnings": []
   },
   "data/movies/tmdb-109.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:8ce1b2eeca037b7ca41ce197603c0ec9e6107fb8",
-   "problems": [
-    "youtube_id_themerrdb dF_DstLM-zU: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8ce1b2eeca037b7ca41ce197603c0ec9e6107fb8",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-1090.json": {
@@ -7199,8 +7179,8 @@
    "warnings": []
   },
   "data/movies/tmdb-10971.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:c1741e4d7f54068e52a830bf3b297d2c0d455c89",
+   "checked": "2027-01-02",
+   "hash": "v3:c1741e4d7f54068e52a830bf3b297d2c0d455c89",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/20ANEmDHn1GJYU17kYQXCI3OH8l.jpg: 853x1280 is below the recommended 1000x1500"
@@ -8364,14 +8344,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-11460.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:ca9f6be5c03431f9267cd24c10d3199ff9135707",
-   "problems": [
-    "youtube_id_themerrdb bPHGALoZfag: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-11463.json": {
    "checked": "2026-12-05",
    "hash": "v2:9e85480ecd5c9eb268edc03972e5896be83fbeec",
@@ -8889,11 +8861,9 @@
    "warnings": []
   },
   "data/movies/tmdb-11673.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:99768717671d0e32546e200a00e1ab49163e8478",
-   "problems": [
-    "youtube_id_themerrdb _zkcfzbyJa0: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:99768717671d0e32546e200a00e1ab49163e8478",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-1167307.json": {
@@ -9287,8 +9257,8 @@
    "warnings": []
   },
   "data/movies/tmdb-118497.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:44be51880a9dc84a3634f70f97b75e9d57dfef76",
+   "checked": "2027-01-02",
+   "hash": "v3:44be51880a9dc84a3634f70f97b75e9d57dfef76",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/xFfMq6zj804LGzDwGgKpALMaBaM.jpg: 877x1316 is below the recommended 1000x1500"
@@ -10464,14 +10434,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-125504.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:7976ac8341b25e760535853a4c84dec392d33858",
-   "problems": [
-    "youtube_id_themerrdb 9uwFMvsmNA8: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-12554.json": {
    "checked": "2026-12-06",
    "hash": "v2:91018ff758a21eca1693ab682ef22e60b4a2b1f9",
@@ -10664,14 +10626,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-12699.json": {
-   "checked": "2026-12-08",
-   "hash": "v2:843936d5ec6621ccdbca25d764c24f0196b3ac9c",
-   "problems": [
-    "youtube_id_themerrdb femci_xt_2U: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-127.json": {
    "checked": "2026-12-08",
    "hash": "v2:973409cd09857d3bbd38a3e30b2be0221cc342db",
@@ -10718,14 +10672,6 @@
    "checked": "2026-12-29",
    "hash": "v2:0d18ac74cd6cb3df929d55cc5fd8f1183b899e55",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-1273.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:5e3c0c7ceceecc896985d4613b3b3f32a49c9c36",
-   "problems": [
-    "youtube_id_themerrdb mdTBNM64a8g: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-1273221.json": {
@@ -12115,11 +12061,9 @@
    "warnings": []
   },
   "data/movies/tmdb-13962.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:8d685a4d9ba923a89f85fbe30304d73af39d3788",
-   "problems": [
-    "youtube_id_themerrdb R7Cs0pCnJaI: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8d685a4d9ba923a89f85fbe30304d73af39d3788",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-13969.json": {
@@ -13257,11 +13201,9 @@
    "warnings": []
   },
   "data/movies/tmdb-15080.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:9db602c3e4767b54e038c809b1062d0f6052e0b5",
-   "problems": [
-    "youtube_id_themerrdb ogy5JVextNA: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:9db602c3e4767b54e038c809b1062d0f6052e0b5",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-15092.json": {
@@ -13487,11 +13429,9 @@
    "warnings": []
   },
   "data/movies/tmdb-15283.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:09feb8f1729d841fa8b8113667505df691039919",
-   "problems": [
-    "youtube_id_themerrdb YGbNOzCBwZE: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:09feb8f1729d841fa8b8113667505df691039919",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-152969.json": {
@@ -13684,14 +13624,6 @@
    "checked": "2026-12-10",
    "hash": "v2:e00f28c629d2e4dcc29ef8b690e4b363adabc5d6",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-15511.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:5f86fa06a74d85b7e3ebe0f088eb3a3e44990a6d",
-   "problems": [
-    "youtube_id_themerrdb qSevAiCghu4: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-15515.json": {
@@ -13935,11 +13867,9 @@
    "warnings": []
   },
   "data/movies/tmdb-15764.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:2daeecce0d7eaae47ee9cf487325c9b562de9ced",
-   "problems": [
-    "youtube_id_themerrdb XhI-Ah1qGko: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:2daeecce0d7eaae47ee9cf487325c9b562de9ced",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-15766.json": {
@@ -14027,8 +13957,8 @@
    "warnings": []
   },
   "data/movies/tmdb-15813.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:886ac63e0cc7c0d97eefec4e298b865a84e48224",
+   "checked": "2027-01-02",
+   "hash": "v3:886ac63e0cc7c0d97eefec4e298b865a84e48224",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/uoN9NuRYxaxRweNHs5V4QGjD7Xo.jpg: 900x1350 is below the recommended 1000x1500"
@@ -14440,14 +14370,6 @@
    "checked": "2026-12-10",
    "hash": "v2:7f4aa13e1f7f9be98866f3ad263546833bdc96f2",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-16363.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:0b0dc2ec7d1c4c6f3af71e2ac828eac2441c5245",
-   "problems": [
-    "youtube_id_themerrdb t4CZ1aBpxwQ: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-1637.json": {
@@ -15663,8 +15585,8 @@
    "warnings": []
   },
   "data/movies/tmdb-18438.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:a70003065f2f67d9562f1f4e80aead5ab79c4101",
+   "checked": "2027-01-02",
+   "hash": "v3:a70003065f2f67d9562f1f4e80aead5ab79c4101",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/4dQ6ynrd9dFypbWCn0cco88ihXI.jpg: 960x1440 is below the recommended 1000x1500"
@@ -16343,11 +16265,9 @@
    "warnings": []
   },
   "data/movies/tmdb-1948.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:8d113d9bb7b780b813ec5a9c63b386ea1053539c",
-   "problems": [
-    "youtube_id_themerrdb sMr9b-itQzw: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8d113d9bb7b780b813ec5a9c63b386ea1053539c",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-1949.json": {
@@ -16597,11 +16517,9 @@
    "warnings": []
   },
   "data/movies/tmdb-19994.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:098d270f5290aea49ea5d433a6c26c37f36cbbb7",
-   "problems": [
-    "youtube_id_themerrdb o2NP1vJCWL8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:098d270f5290aea49ea5d433a6c26c37f36cbbb7",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-19995.json": {
@@ -16752,14 +16670,6 @@
    "checked": "2026-12-13",
    "hash": "v2:5f49e35f55d1ace8ef8689d4c47792463244537f",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-20312.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:5f0d77caa1fa8a27f28f96ff0c602e40d880d525",
-   "problems": [
-    "youtube_id_themerrdb oE5QYFxZvJ8: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-20334.json": {
@@ -17339,11 +17249,9 @@
    "warnings": []
   },
   "data/movies/tmdb-212778.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:8616a6ba226919d45c1418eb1ce27cefe62f094c",
-   "problems": [
-    "youtube_id_themerrdb rLbsvMOS5Yo: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8616a6ba226919d45c1418eb1ce27cefe62f094c",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-213.json": {
@@ -17623,11 +17531,9 @@
    "warnings": []
   },
   "data/movies/tmdb-218425.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:640a8f71928287c7c7236f64a2e457d1a87a9f76",
-   "problems": [
-    "youtube_id_themerrdb swGnFLzImbo: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:640a8f71928287c7c7236f64a2e457d1a87a9f76",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-21845.json": {
@@ -17745,8 +17651,8 @@
    "warnings": []
   },
   "data/movies/tmdb-22267.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:7936ca87980a710756127d618d6c67acd770aa85",
+   "checked": "2027-01-02",
+   "hash": "v3:7936ca87980a710756127d618d6c67acd770aa85",
    "problems": [
     "poster https://image.tmdb.org/t/p/original/ygEHVhaHJbtDjNPd6pOVvPILYhv.jpg: 2000x2957 has ratio 0.676, outside 1% of 0.667"
    ],
@@ -18172,14 +18078,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-22949.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:1efbf4276eebaed40828b0cb069d49b1d612db68",
-   "problems": [
-    "youtube_id_themerrdb lrBOcqfJkAw: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-2295.json": {
    "checked": "2026-12-14",
    "hash": "v2:d6794701560ee6107e98576805d5247283778f10",
@@ -18214,14 +18112,6 @@
    "checked": "2026-12-14",
    "hash": "v2:f5afc7593a9004e07081a7078013b7aa69a78014",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-23048.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:d011d7c4bc40244f724a2f9440220c841434ac05",
-   "problems": [
-    "youtube_id_themerrdb iMsDhrTpfG8: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-23082.json": {
@@ -18375,11 +18265,9 @@
    "warnings": []
   },
   "data/movies/tmdb-23479.json": {
-   "checked": "2026-12-13",
-   "hash": "v2:2f5528a0eae0a796730fa079df49a08d7f420cfd",
-   "problems": [
-    "youtube_id_themerrdb j3YhPJUTvN4: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:2f5528a0eae0a796730fa079df49a08d7f420cfd",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-23483.json": {
@@ -18467,11 +18355,9 @@
    "warnings": []
   },
   "data/movies/tmdb-238.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:c24b5b8af3efae5b67df4009888e442377450cc5",
-   "problems": [
-    "poster https://theposterdb.com/api/assets/8935: Artwork response is not a JPEG or PNG image"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:c24b5b8af3efae5b67df4009888e442377450cc5",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-238215.json": {
@@ -18565,11 +18451,9 @@
    "warnings": []
   },
   "data/movies/tmdb-240.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:49702d86b0d6c17452b23807f3f82e209a3ae331",
-   "problems": [
-    "poster https://theposterdb.com/api/assets/8936: Artwork response is not a JPEG or PNG image"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:49702d86b0d6c17452b23807f3f82e209a3ae331",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-24021.json": {
@@ -18801,11 +18685,9 @@
    "warnings": []
   },
   "data/movies/tmdb-24478.json": {
-   "checked": "2026-12-14",
-   "hash": "v2:0d713e27eb758bbbb8967133d5053a09685a928a",
-   "problems": [
-    "youtube_id_themerrdb 1xBJ4mgnK6I: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:0d713e27eb758bbbb8967133d5053a09685a928a",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-244786.json": {
@@ -19558,14 +19440,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-261410.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:fd0db87c4650f3986732a42c34bf07be83ac75bc",
-   "problems": [
-    "youtube_id_themerrdb uYQtl9RCWag: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-261411.json": {
    "checked": "2026-12-15",
    "hash": "v2:9a31e17a27896330fe4a15f24ceec12cc32c6ad7",
@@ -20233,11 +20107,9 @@
    "warnings": []
   },
   "data/movies/tmdb-273477.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:167621d3158a95fa90faaaad67b24c2fb99784d7",
-   "problems": [
-    "youtube_id_themerrdb MLkfcF6uib8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:167621d3158a95fa90faaaad67b24c2fb99784d7",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-273481.json": {
@@ -20283,11 +20155,9 @@
    "warnings": []
   },
   "data/movies/tmdb-27418.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:d3015bcc0d04b2f21c9a3e7bd8b1b66918eb723b",
-   "problems": [
-    "youtube_id_themerrdb 56J_ZQHkFYE: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:d3015bcc0d04b2f21c9a3e7bd8b1b66918eb723b",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-27432.json": {
@@ -21053,11 +20923,9 @@
    "warnings": []
   },
   "data/movies/tmdb-291870.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:8f35214c86fd69fd3762eea67b81518b555afba0",
-   "problems": [
-    "youtube_id_themerrdb aXYdDzvZgwo: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8f35214c86fd69fd3762eea67b81518b555afba0",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-29190.json": {
@@ -21517,11 +21385,9 @@
    "warnings": []
   },
   "data/movies/tmdb-302349.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:b755c55ac7e94b67f1b749cbbd2dfe530b854106",
-   "problems": [
-    "youtube_id_themerrdb oEgNem_bPRA: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:b755c55ac7e94b67f1b749cbbd2dfe530b854106",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-302401.json": {
@@ -21534,14 +21400,6 @@
    "checked": "2026-12-16",
    "hash": "v2:638239e6c05e170d66ed90c243f4720b3646fed8",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-302666.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:8c24caf22318776f74facd4209de9b29bc49f6f3",
-   "problems": [
-    "youtube_id_themerrdb 52Y1hHjRaJM: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-302688.json": {
@@ -21959,8 +21817,8 @@
    "warnings": []
   },
   "data/movies/tmdb-31514.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:5fddb0537b82fd80c96c85ffe5052fe079ecd818",
+   "checked": "2027-01-02",
+   "hash": "v3:5fddb0537b82fd80c96c85ffe5052fe079ecd818",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/2k5cDhMHRaT3MlzcUfFunu06uEm.jpg: 919x1379 is below the recommended 1000x1500"
@@ -22279,8 +22137,8 @@
    "warnings": []
   },
   "data/movies/tmdb-32255.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:953a8504a581c7b6e831e864e0b85e8cbe7824c0",
+   "checked": "2027-01-02",
+   "hash": "v3:953a8504a581c7b6e831e864e0b85e8cbe7824c0",
    "problems": [
     "poster https://image.tmdb.org/t/p/original/fQ46akO2M6PacUwDeXlSm6tcpEN.jpg: 2000x2957 has ratio 0.676, outside 1% of 0.667"
    ],
@@ -22508,14 +22366,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-329833.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:83d37c1e68b5bada8881813908362b3c64ab2d1e",
-   "problems": [
-    "youtube_id_themerrdb abTnybPfG54: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-329865.json": {
    "checked": "2026-12-16",
    "hash": "v2:8e09b0ff611acaa72f50edc3176398c366ca7226",
@@ -22568,14 +22418,6 @@
    "checked": "2026-12-17",
    "hash": "v2:424c485212faeb883184d3405e8b3ec07060ade0",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-331313.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:6544d87e5932a767128c0ca91ed11e9a95f67365",
-   "problems": [
-    "youtube_id_themerrdb RYSqKlBpGGM: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-331482.json": {
@@ -23047,11 +22889,9 @@
    "warnings": []
   },
   "data/movies/tmdb-339987.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:e1e64f35c6fd0357e6cabf478a3932506aa5566a",
-   "problems": [
-    "youtube_id_themerrdb hAJeqDGB72E: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:e1e64f35c6fd0357e6cabf478a3932506aa5566a",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-339988.json": {
@@ -23142,14 +22982,6 @@
    "checked": "2026-12-17",
    "hash": "v2:093892c114243092808b247b87480faf187179b9",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-34205.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:82945d3bef9d1d4100a782d251c691bf7d1bb512",
-   "problems": [
-    "youtube_id_themerrdb n_Cq642sRMo: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-342470.json": {
@@ -23267,11 +23099,9 @@
    "warnings": []
   },
   "data/movies/tmdb-345887.json": {
-   "checked": "2026-12-17",
-   "hash": "v2:32bafac03b3ccf5ee1088ea0a5428d81d327d226",
-   "problems": [
-    "youtube_id_themerrdb yM_mIz1Rs0k: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:32bafac03b3ccf5ee1088ea0a5428d81d327d226",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-345911.json": {
@@ -23509,8 +23339,8 @@
    "warnings": []
   },
   "data/movies/tmdb-352208.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:bcb79c9048ed027f660fd0db124fa6e506bf23f9",
+   "checked": "2027-01-02",
+   "hash": "v3:bcb79c9048ed027f660fd0db124fa6e506bf23f9",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/58gW2Uty2cAsgBgwC58vT2Z9SVt.jpg: 926x1389 is below the recommended 1000x1500"
@@ -23577,8 +23407,8 @@
    "warnings": []
   },
   "data/movies/tmdb-3549.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:5b182ccb78f683226fab0c66c317e77acb4c51e4",
+   "checked": "2027-01-02",
+   "hash": "v3:5b182ccb78f683226fab0c66c317e77acb4c51e4",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/29t5x0Aj4cQJJC9jNR3VWS7l3JL.jpg: 566x849 is below the recommended 1000x1500"
@@ -23615,11 +23445,9 @@
    "warnings": []
   },
   "data/movies/tmdb-357096.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:b12c6985d8b099167673b29499d2f43f5c22b7d5",
-   "problems": [
-    "youtube_id_themerrdb R9jk6CGxlTk: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:b12c6985d8b099167673b29499d2f43f5c22b7d5",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-35790.json": {
@@ -24805,8 +24633,8 @@
    "warnings": []
   },
   "data/movies/tmdb-3875.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:577e7dcdc1e5e4c58df390f1c71b2a0f4c33ad15",
+   "checked": "2027-01-02",
+   "hash": "v3:577e7dcdc1e5e4c58df390f1c71b2a0f4c33ad15",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/faViDuoxyQ3qJsCbLclqBp4oK4y.jpg: 800x1200 is below the recommended 1000x1500"
@@ -25503,11 +25331,9 @@
    "warnings": []
   },
   "data/movies/tmdb-402431.json": {
-   "checked": "2026-12-19",
-   "hash": "v2:837357cefdb34fa20da1741504e52f6fda74b486",
-   "problems": [
-    "youtube_id_themerrdb p5VMtKyjSfM: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:837357cefdb34fa20da1741504e52f6fda74b486",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-402897.json": {
@@ -25673,11 +25499,9 @@
    "warnings": []
   },
   "data/movies/tmdb-40807.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:7e531a5a84df70ef42c23c496b98bfad56da314b",
-   "problems": [
-    "youtube_id_themerrdb qzqa3EFwm4s: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:7e531a5a84df70ef42c23c496b98bfad56da314b",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-40829.json": {
@@ -26227,8 +26051,8 @@
    "warnings": []
   },
   "data/movies/tmdb-42102.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:917e35fcc8edbac1a23b5dd0dc58042e8eb44d9a",
+   "checked": "2027-01-02",
+   "hash": "v3:917e35fcc8edbac1a23b5dd0dc58042e8eb44d9a",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/3ijPonA8rJeIKp7iz0AGAM2dqoU.jpg: 921x1382 is below the recommended 1000x1500"
@@ -26442,14 +26266,6 @@
    "checked": "2026-12-20",
    "hash": "v2:ba14187beeea7f70ccdf296156b28cc88ebcc2e0",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-4256.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:15b579463f8344855b9d9045d3ce04e8392f6617",
-   "problems": [
-    "youtube_id_themerrdb nvNnBvXUUsU: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-4257.json": {
@@ -27083,11 +26899,9 @@
    "warnings": []
   },
   "data/movies/tmdb-43947.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:3eff4075f660281233c1776535edca3ee3f7c97f",
-   "problems": [
-    "youtube_id_themerrdb 8xSsOF0-354: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:3eff4075f660281233c1776535edca3ee3f7c97f",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-43959.json": {
@@ -27799,8 +27613,8 @@
    "warnings": []
   },
   "data/movies/tmdb-45562.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:f174cc935af1952f16ed29fbfd72d78b2a1ec9c0",
+   "checked": "2027-01-02",
+   "hash": "v3:f174cc935af1952f16ed29fbfd72d78b2a1ec9c0",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/qR3cDshkYnyuafrzrV8cVJnBrhq.jpg: 600x900 is below the recommended 1000x1500"
@@ -27858,14 +27672,6 @@
    "checked": "2026-12-21",
    "hash": "v2:d629be6ae40c3868de335c58ae2014847ea582a6",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-457799.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:b414c038eaeb26558ddc1b9cc4f8c4772c10490f",
-   "problems": [
-    "youtube_id_themerrdb wI8y4VdsMGk: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-457962.json": {
@@ -27989,11 +27795,9 @@
    "warnings": []
   },
   "data/movies/tmdb-459910.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:57d13e97593a137a8db147c0e3a0c28d532ac3f3",
-   "problems": [
-    "youtube_id_themerrdb viAybeAr7NU: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:57d13e97593a137a8db147c0e3a0c28d532ac3f3",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-460019.json": {
@@ -28339,8 +28143,8 @@
    "warnings": []
   },
   "data/movies/tmdb-47249.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:4cdaf9b3a0db5a8872f64db201ac2276c2d392dc",
+   "checked": "2027-01-02",
+   "hash": "v3:4cdaf9b3a0db5a8872f64db201ac2276c2d392dc",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/76RffKrNPrfA4TWYkx5wIIOzOlV.jpg: 960x1440 is below the recommended 1000x1500"
@@ -28434,14 +28238,6 @@
    "checked": "2027-01-01",
    "hash": "v2:84177bce2532e0b8ebe7eb5e67e2c0ce7e0dc526",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-475303.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:bb2291513ced3dbc14508b1a92844cc03197fa3c",
-   "problems": [
-    "youtube_id_themerrdb u5e---kJoQs: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-47533.json": {
@@ -28544,14 +28340,6 @@
    "checked": "2026-12-21",
    "hash": "v2:1d05be92c4a7ccd01d0e8088db22e43f71452caf",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-480042.json": {
-   "checked": "2026-12-21",
-   "hash": "v2:8a1b425f1db4f45c37b9740186f2b323844ae6e1",
-   "problems": [
-    "youtube_id_themerrdb hgmr2atxSaY: private or not embeddable"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-480414.json": {
@@ -29610,14 +29398,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-50698.json": {
-   "checked": "2026-12-22",
-   "hash": "v2:6cb98c65f9e9326796e2f89e4d24e1b4c58694c0",
-   "problems": [
-    "youtube_id_themerrdb pRCd1D__PeE: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-507076.json": {
    "checked": "2026-12-22",
    "hash": "v2:01ae979ae9afa61a7ab1d80e7dcd836f380a83ca",
@@ -29829,11 +29609,9 @@
    "warnings": []
   },
   "data/movies/tmdb-513310.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:b3b24062f0e226f46f7239a94603b8fb423d03f7",
-   "problems": [
-    "youtube_id_themerrdb AiJSmR57uO8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:b3b24062f0e226f46f7239a94603b8fb423d03f7",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-513434.json": {
@@ -30478,14 +30256,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-532.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:eb9af889adf17ecce74e586873c2949e1c70e18e",
-   "problems": [
-    "youtube_id_themerrdb jg5tqtVjCiA: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-532067.json": {
    "checked": "2026-12-23",
    "hash": "v2:f6dfbe91ac6f4052c6502d096b763ecc7a716a59",
@@ -30628,14 +30398,6 @@
    "checked": "2026-12-23",
    "hash": "v2:6478e7a63221232444a1afc3d65adf74530e0120",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-537056.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:331e2e23f5fb742f22210e7d88ce1f18f3292ba5",
-   "problems": [
-    "youtube_id_themerrdb KHpfK4AMdv8: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-537061.json": {
@@ -31154,14 +30916,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-555974.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:7bf1a73d7680b1713465af5eb3e03a524b2e168b",
-   "problems": [
-    "youtube_id_themerrdb fcbtZVj0UjM: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-556574.json": {
    "checked": "2026-12-23",
    "hash": "v2:f687d9d32498fe89e7f624c9aee78ca3e6e299b0",
@@ -31445,8 +31199,8 @@
    "warnings": []
   },
   "data/movies/tmdb-56777.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:5d21f78ffcb5babe1cae720ccc8b7110e6076d7b",
+   "checked": "2027-01-02",
+   "hash": "v3:5d21f78ffcb5babe1cae720ccc8b7110e6076d7b",
    "problems": [],
    "warnings": [
     "poster https://metadata-static.plex.tv/8/gracenote/869ebe7c3fa0be3219d2c2a6f1ee6b2c.jpg: 960x1440 is below the recommended 1000x1500"
@@ -32803,8 +32557,8 @@
    "warnings": []
   },
   "data/movies/tmdb-61461.json": {
-   "checked": "2026-12-25",
-   "hash": "v2:f7f5a45ee5f3b78a73693717fde5a1e446b59085",
+   "checked": "2027-01-02",
+   "hash": "v3:f7f5a45ee5f3b78a73693717fde5a1e446b59085",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/vEkp2FoxUFpCGeioWdUS4wb7ezh.jpg: 800x1200 is below the recommended 1000x1500"
@@ -32955,8 +32709,8 @@
    "warnings": []
   },
   "data/movies/tmdb-61703.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:f2a04e0281f594c73654b8e9d6e8737994c0de42",
+   "checked": "2027-01-02",
+   "hash": "v3:f2a04e0281f594c73654b8e9d6e8737994c0de42",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/7oA78avnRGBcfkVtQ8VxDIrGAGg.jpg: 852x1278 is below the recommended 1000x1500"
@@ -34223,11 +33977,9 @@
    "warnings": []
   },
   "data/movies/tmdb-6644.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:bf7435b5bf2129cdd4da0a54d101b52fb91288fd",
-   "problems": [
-    "youtube_id_themerrdb VYPZud4uxas: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:bf7435b5bf2129cdd4da0a54d101b52fb91288fd",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-664416.json": {
@@ -35850,14 +35602,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-7512.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:d38b5d99a04deffef70e92dda2f819ea220c1a7f",
-   "problems": [
-    "youtube_id_themerrdb zRJ7jdI1YdQ: private or not embeddable"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-7514.json": {
    "checked": "2026-12-27",
    "hash": "v2:5f3cbdb930ac6ec0de3946b8526e1c64dd1a1098",
@@ -36326,14 +36070,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-767401.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:8d8f84c0e0273f4184c98198791ebc9412da8b8f",
-   "problems": [
-    "youtube_id_themerrdb Dbvo1mD-Of8: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-76757.json": {
    "checked": "2026-12-28",
    "hash": "v2:c4404fd9043cb66a83b5a2f64d4b70b89f6913ba",
@@ -36383,11 +36119,9 @@
    "warnings": []
   },
   "data/movies/tmdb-769749.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:3863eedf0f20a82fbad430a77af5a99f40819aad",
-   "problems": [
-    "youtube_id_themerrdb mLEOfowUm-Y: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:3863eedf0f20a82fbad430a77af5a99f40819aad",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-77.json": {
@@ -36538,14 +36272,6 @@
    "checked": "2026-12-28",
    "hash": "v2:1b7c021707ab31397fa8ab7addbd30c0142c4ec6",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-777831.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:67fde2156db81d217448097f46f153cfa470970d",
-   "problems": [
-    "youtube_id_themerrdb xw53i95xXZM: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-777847.json": {
@@ -37683,11 +37409,9 @@
    "warnings": []
   },
   "data/movies/tmdb-82695.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:14450c56b772d8a4d2791661b1812fac0e685bbf",
-   "problems": [
-    "youtube_id_themerrdb 8gtNAwUgzL8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:14450c56b772d8a4d2791661b1812fac0e685bbf",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-827.json": {
@@ -37931,8 +37655,8 @@
    "warnings": []
   },
   "data/movies/tmdb-8358.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:8b4c0c00e0da9c93a1e2da74dcf73a16d6febb0f",
+   "checked": "2027-01-02",
+   "hash": "v3:8b4c0c00e0da9c93a1e2da74dcf73a16d6febb0f",
    "problems": [],
    "warnings": [
     "poster https://metadata-static.plex.tv/c/gracenote/c4be3b65470fc29272613a8a2bb33b68.jpg: 960x1440 is below the recommended 1000x1500"
@@ -38262,14 +37986,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-845783.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:abdda76ea2da4135c60da6aec318a3c9c6a7be53",
-   "problems": [
-    "youtube_id_themerrdb kykUAGzLzWc: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-846.json": {
    "checked": "2026-12-29",
    "hash": "v2:382a7510b8aceeabb51024626778a950b2ee73b9",
@@ -38283,8 +37999,8 @@
    "warnings": []
   },
   "data/movies/tmdb-84669.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:0032721f60425ef8cb2c6c0f2d7efac928ab7ce4",
+   "checked": "2027-01-02",
+   "hash": "v3:0032721f60425ef8cb2c6c0f2d7efac928ab7ce4",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/2sJE7Ew0ACcJn6AFApdqJXb5WVO.jpg: 800x1200 is below the recommended 1000x1500"
@@ -38686,14 +38402,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-8669.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:c3d579cd0edc299f39656c50260a11fd1a4c7bce",
-   "problems": [
-    "youtube_id_themerrdb xopGSplKkW4: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-8676.json": {
    "checked": "2026-12-29",
    "hash": "v2:fb2fd41d8ce93cc3bc7984c366eba846f00e9ad9",
@@ -38922,14 +38630,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-8766.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:b0d74d9b9e8dcffdf25ea1b1d80eacd375d4c483",
-   "problems": [
-    "youtube_id_themerrdb z0AoEM26HG4: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-876792.json": {
    "checked": "2026-12-29",
    "hash": "v2:3f2f5def15c3db85a7cf9823a8ca6c1750ccf5c9",
@@ -39081,8 +38781,8 @@
    "warnings": []
   },
   "data/movies/tmdb-882598.json": {
-   "checked": "2026-12-29",
-   "hash": "v2:b8804233185a98c03093da00b23d8b03a102982e",
+   "checked": "2027-01-02",
+   "hash": "v3:b8804233185a98c03093da00b23d8b03a102982e",
    "problems": [
     "youtube_id_themerrdb sgYKL1bfKRM: removed"
    ],
@@ -40121,11 +39821,9 @@
    "warnings": []
   },
   "data/movies/tmdb-927107.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:a9f22e49d2d3fc27130c54b4078b085e7e5b5d57",
-   "problems": [
-    "youtube_id_themerrdb _XJP_vPh6T8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:a9f22e49d2d3fc27130c54b4078b085e7e5b5d57",
+   "problems": [],
    "warnings": []
   },
   "data/movies/tmdb-927254.json": {
@@ -40800,14 +40498,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-94104.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:dfb06b4dbd1a4f7d6e3d0dd0982dfb39564cc219",
-   "problems": [
-    "youtube_id_themerrdb hCNI_XY2k9Q: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-9411.json": {
    "checked": "2026-12-30",
    "hash": "v2:6ea9577fc07551bff6071e8ea360f89f23e28e69",
@@ -40845,8 +40535,8 @@
    "warnings": []
   },
   "data/movies/tmdb-9422.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:08d86c4c50af72961b89897bbbb29780b4780352",
+   "checked": "2027-01-02",
+   "hash": "v3:08d86c4c50af72961b89897bbbb29780b4780352",
    "problems": [],
    "warnings": [
     "poster https://image.tmdb.org/t/p/original/2AVF1cjRGOfaB4oteSzxvHiQ3hR.jpg: 960x1440 is below the recommended 1000x1500"
@@ -41272,14 +40962,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-9530.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:d88ff4c5be4354e9e3ae8abd710af4ad2273b7a6",
-   "problems": [
-    "youtube_id_themerrdb sjzR6375QME: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-9532.json": {
    "checked": "2026-12-31",
    "hash": "v2:3a46ae1146a5cec2661f2102595f291373c1f651",
@@ -41632,14 +41314,6 @@
    "checked": "2026-12-16",
    "hash": "v2:eb8eec3a39810d276a9fe69b7e94c74f28a9a432",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-9644.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:6b4c657c2a4c6c0b579870c01009e10d633e69b9",
-   "problems": [
-    "youtube_id_themerrdb rgZpHiwTzi0: private or not embeddable"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-9645.json": {
@@ -42266,14 +41940,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/movies/tmdb-982.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:7c0cbcd7077eb8432c887aaf36bc9cc8110f20c9",
-   "problems": [
-    "youtube_id_themerrdb u4V0uQE-nRY: removed"
-   ],
-   "warnings": []
-  },
   "data/movies/tmdb-9820.json": {
    "checked": "2026-12-31",
    "hash": "v2:48a474deb180cb7b958e359dc2810733e0d144c7",
@@ -42362,14 +42028,6 @@
    "checked": "2026-12-31",
    "hash": "v2:4057b5e308d281f37706b5ce1825f5980e6020c8",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-985617.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:bddab8c8124bf9b69820867038dee2d109b50260",
-   "problems": [
-    "youtube_id_themerrdb uxAMCvp6am8: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-98566.json": {
@@ -42538,14 +42196,6 @@
    "checked": "2027-01-01",
    "hash": "v2:cc7ca9a90587fb9d42c7535f452e8cecb1385e5f",
    "problems": [],
-   "warnings": []
-  },
-  "data/movies/tmdb-9907.json": {
-   "checked": "2026-11-30",
-   "hash": "v2:04aaababac62e306a93b6e505debd59af232e7f0",
-   "problems": [
-    "youtube_id_themerrdb iKhWmVR6t-M: removed"
-   ],
    "warnings": []
   },
   "data/movies/tmdb-9909.json": {
@@ -42758,6 +42408,294 @@
    "problems": [],
    "warnings": []
   },
+  "data/presets/actors.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:8c1d1ea35339037558d2fbd1eb6eb67ec8b50419",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/audio-channels.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:073c50c69a7c0179220445c07f3b57e15fe452d0",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/audio-codecs.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3c98daf54e305239efe0a22fe8fe53f735f272b1",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/audio-languages.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ca1da7de3e4140a0ece938e491f0f31cedfbd913",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/australian-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3863863c54fac27690784f86cdcab78768bf498d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/based-on.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4c543a70e1097d883a5f1c682e87eadf5c0feffe",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/collectionless.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ad04cf03abadbbf04df87999761b8f7bff2048f4",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/common-sense-ages.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:253d97ae35eaae02c96c170d42126eda8bec23ae",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/content-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1876226bf91c3bfc63963dd398ba184303754ab9",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/countries.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3272122c48e523606ef46814d79b9d3c369acab2",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/decades.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:fb722aeae5f83a7a46b037a251bbdd9655effe52",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/directors.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:6a58b7f6acd518b81359a63360e2143212c19760",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/editions.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3fae7dd54a6452537b1f74714963091e276dbffa",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/franchises.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4b04a05b1ecc8ee8f5a239b084c8feeab42d8373",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/genres.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f549e1f930ecd5cb16087c3f984f6d4da85f760f",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/german-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b0b5c3e2919d54ab64fc97878d8d0707968b14bb",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/holidays.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c83279501b271f0ee6c36c7d684a63b20ad9a764",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/labels.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:df767117f1464cdb18a9074b34492de06ff84839",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/most-played.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:8341cd95867beeabbb45dfcb4af86040c098b3ec",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/movie-continents.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:829cad28b9840cf62bffd2346242efdbe087e810",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/movie-regions.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e0718422f21b6d44a15fe6ce38e442260414b8f0",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/myanimelist-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a02caa2302e11e7d14cc31e79e0260723bec363b",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/networks.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:08ef806449c3e697db80976b7cc18261df17767f",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/new-releases.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:781dfc84b9446e28a93b11a0f4a03c6e97e8e838",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/new-zealand-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bba82c8789412d7943b31a87c868e8b04d8629a8",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/origin-countries.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:066ce82cd606bc590201eaddf6aa30466e938804",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/original-languages.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:07b96d3b599f05e2d028b02866b1e81c7cae0116",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/other-charts.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5688253c366c995431866f68004b08414cb16dc2",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/producers.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:87169391d0a5090476e1ffec53cbd674b96871f4",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/production-companies.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:68a2df309fb0769c468cc3b29d6c968db2b0ca8f",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/resolutions.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e4ff608dbb6b81f5950c47a922a53d7510ef33ce",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/show-continents.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:09741b4a1eae57d41bbaebc9b22fa4ccd9ce65cf",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/show-franchises.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f8fad0afa600bfdd2b718de7de9ad2159c5290b0",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/show-regions.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bf547cc63da5bac612dc815875b0fbe4ffd8dfa2",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/show-statuses.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bf67ce9ca2013908ec78fc1da1a1c4be58265352",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/streaming-services.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:656551356c41bdd92a7fea399b2c54014a5a10db",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/studios.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:842044278b597f274d5eeef37fde0121b03a8f9e",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/subtitle-languages.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d5b9e0834577ae2e8e99018781085373bd352472",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/tmdb-charts.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:260d34412b595039f8fa22bb3c06abcb2dd1126a",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/tmdb-keywords.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:82cb8ed264130c1436efe2b0283bcce5d2b56539",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/uk-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:27e9b141958d74909aadd83ea0aba060c807270c",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/universes.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:df3d9b687bfceabe59eba6b64aa140cada6c3319",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/us-movie-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:43f6eb9d65782f35ea1e8ac4dba668e313c0abfe",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/us-tv-ratings.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:04743e4c6a710c698b8cee4d6aebd326192296ee",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/video-codecs.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9343bfc167018be8868ec56dc847cb13570dbded",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/writers.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ed9f9da3ef3563431829c2ed1bc4a0653a618c2f",
+   "problems": [],
+   "warnings": []
+  },
+  "data/presets/years.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1ba921a82c8358ccd6980933c72f9c5b7f8565ec",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-100022.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2952649cd5c1cae0ac164294511e01564dd29fd8",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-100049.json": {
    "checked": "2026-11-24",
    "hash": "fa2e9d8265db282a5de39690536b7b45e935daaf",
@@ -42797,6 +42735,12 @@
   "data/shows/tmdb-100757.json": {
    "checked": "2026-11-24",
    "hash": "586aa2fd078564a50fc236ef2f33e013392f2404",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-100819.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:19eced2e1ad21bc7090f91fc61a305cd379d02af",
    "problems": [],
    "warnings": []
   },
@@ -42842,6 +42786,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-101972.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9d25157bf5a82a352a9984258265a64227c66750",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-102086.json": {
    "checked": "2026-11-24",
    "hash": "68dc0ca77b0c7ccbb79a8925e8d4bfc195940086",
@@ -42866,6 +42816,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-102321.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a731fec28366ca01a2485b3f3ad920bd09479c89",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-102788.json": {
    "checked": "2026-11-24",
    "hash": "c86231e1a5a5a6c2a6d4c0bfa2c22b4696f7dd2d",
@@ -42878,17 +42834,15 @@
    "problems": [],
    "warnings": []
   },
-  "data/shows/tmdb-103147.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:35c7449ccae4109c49f848ab76aec4d540c2e37a",
-   "problems": [
-    "youtube_id_themerrdb rMSqGcQVJgU: removed"
-   ],
-   "warnings": []
-  },
   "data/shows/tmdb-103157.json": {
    "checked": "2026-11-24",
    "hash": "ada332fef40a60d67765a994132f4969a0989a36",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-103215.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:7fba64532ec4ff78f503fc6201da16f4b1d74f52",
    "problems": [],
    "warnings": []
   },
@@ -42934,6 +42888,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-103934.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3dbd6867bbfbe803ca09e4b5d9c25da2d14a653d",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-103944.json": {
    "checked": "2026-11-24",
    "hash": "f24068a107c03b0126005bc154cd2b1a72995457",
@@ -42941,11 +42901,9 @@
    "warnings": []
   },
   "data/shows/tmdb-103962.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:53e6249a8087016cffb385713300787d73db8445",
-   "problems": [
-    "youtube_id_themerrdb gclb1TCSaJc: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:53e6249a8087016cffb385713300787d73db8445",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-1042.json": {
@@ -43020,6 +42978,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-106.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:880c933dae3567a7d7f379d4d6dee68164a712b2",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1063.json": {
    "checked": "2026-11-24",
    "hash": "a0d6d212a6714b4ceb871fbd5fe03c0d0298f289",
@@ -43050,6 +43014,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-106651.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4a40dc2e8986ba06c6b788bcaa5fe2873c6111d3",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1068.json": {
    "checked": "2026-11-24",
    "hash": "f7b796baab561321e353db6f72d69be6e5bad63c",
@@ -43065,6 +43035,12 @@
   "data/shows/tmdb-107113.json": {
    "checked": "2026-11-24",
    "hash": "1c793d3270a7d422f0dab4682afd56038baac325",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-107114.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:abe9ed5c583b918d1a0c0852e9b060e24828afd6",
    "problems": [],
    "warnings": []
   },
@@ -43104,6 +43080,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-108291.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f8f2431f42d013148dea36aea232367b67edc11a",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-108478.json": {
    "checked": "2026-11-24",
    "hash": "31905eee49e65d7566604b010f7f2ea5d9eafb34",
@@ -43128,6 +43110,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-10926.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e520dc1f062dd16a4866fd4af61ca840cf6e63cc",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-109469.json": {
    "checked": "2026-11-24",
    "hash": "1bb955bcee2b3283e5b40e9790849ceff7a961bb",
@@ -43140,9 +43128,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-10957.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4396cc49a74402ae15c919a6efb793ef04512520",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1097.json": {
    "checked": "2026-11-24",
    "hash": "4367e9002c09aa0d7b425f9ce2c9b013e60eb44d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1098.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:37ef06ba2857fb3078ee61ffa95538e39263c3f7",
    "problems": [],
    "warnings": []
   },
@@ -43176,6 +43176,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-110356.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b09cd4334277e9069907df902dc727dc8f82f5b8",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-110381.json": {
    "checked": "2026-11-24",
    "hash": "401704337d0a1735d89d59453068e48d7e6a0a69",
@@ -43197,6 +43203,12 @@
   "data/shows/tmdb-110492.json": {
    "checked": "2026-11-24",
    "hash": "7bf979b36d2443111bf017c5b5120140e8a8aaa3",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-110658.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3978b6d075c0b9533ef47fde2943417ab459a292",
    "problems": [],
    "warnings": []
   },
@@ -43236,6 +43248,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-11145.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:6216f8ff1b5bb00147a5f5ae23ff91af904ce93f",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-111462.json": {
    "checked": "2026-11-24",
    "hash": "f8ebaf42ba8348373ab273407e93c3f47a69b64e",
@@ -43272,6 +43290,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-111894.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:7b808520f1cd45c35abced36cf767220e18264b0",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-112010.json": {
    "checked": "2026-11-24",
    "hash": "524bfba04c5887a3f0f37f6f7c71e00924b5ca1b",
@@ -43302,6 +43326,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1126.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:27208d136dd6ba4726a0d37ded6015ceeee5d8d5",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-112613.json": {
    "checked": "2026-11-24",
    "hash": "e1ffa353d5acb2758dc2ebf2eb3d9117aafa8f6f",
@@ -43311,6 +43341,12 @@
   "data/shows/tmdb-112732.json": {
    "checked": "2026-11-24",
    "hash": "ab6a177c773edd66ba5d9b6b509bccf6107e8b2b",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-11279.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:18e21fd3758fe873e3111b88e9d571d6c30fa4ac",
    "problems": [],
    "warnings": []
   },
@@ -43362,6 +43398,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-113959.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:376216bdcf8a0ae22ed84ca824a5d49305836d77",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-113962.json": {
    "checked": "2026-11-24",
    "hash": "7f4bdc6539b80f0b2731445ca2321597821f6bbd",
@@ -43374,9 +43416,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-114118.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c1af8b6286c4b14e7e25e632f419d1883b2cd89f",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-114183.json": {
    "checked": "2026-11-24",
    "hash": "ee2bf8507a4f17c6b872a02a0a151ad2bd66a88d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-114198.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:64fe4fa3199dfb1cbd6e63553a773bb8d893301c",
    "problems": [],
    "warnings": []
   },
@@ -43387,11 +43441,9 @@
    "warnings": []
   },
   "data/shows/tmdb-114285.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:8495a86e40ebd1cc0e9d2bbc8b3ac6cfb7425acf",
-   "problems": [
-    "youtube_id_themerrdb bhaSJ9nFPQA: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:8495a86e40ebd1cc0e9d2bbc8b3ac6cfb7425acf",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-114396.json": {
@@ -43409,6 +43461,18 @@
   "data/shows/tmdb-114461.json": {
    "checked": "2026-11-24",
    "hash": "0240c70e6bbb4bb40d397bf94f54e5c3537ec801",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-114463.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:83c198577ab1dcab9d2e7aed2ced0ae0018a7de1",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-114471.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:24089aedb2851c70dc8c9bd5a488066a05323f6b",
    "problems": [],
    "warnings": []
   },
@@ -43433,6 +43497,12 @@
   "data/shows/tmdb-114479.json": {
    "checked": "2026-11-24",
    "hash": "a5825ee9da7d6936e064831e5268e7b492e9fde2",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-114564.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:59b171803f63ae8e22a52b32d630ab32c33e9cd8",
    "problems": [],
    "warnings": []
   },
@@ -43505,6 +43575,12 @@
   "data/shows/tmdb-115694.json": {
    "checked": "2026-11-24",
    "hash": "632abbaf04b657603f43a3c3ef60af00bf3e34a1",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-11578.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a408918f527a2bd4bc3e93729f2718755030043a",
    "problems": [],
    "warnings": []
   },
@@ -43586,6 +43662,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-117180.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c7c019bb5065dbf66e645836fc5e2c77c610862f",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-117310.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:95a734cf7f884eda20ab66e328d57c46d55ef451",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-117465.json": {
    "checked": "2026-11-24",
    "hash": "0b6d3bcbb549bd25f2c7d5b4ad469a1685c6d0ba",
@@ -43604,6 +43692,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-117886.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:feca8bd5d629c7ea04d3785d973d310e905b9d86",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-117889.json": {
    "checked": "2026-11-25",
    "hash": "9868020dc1079c30000fd8a34c4c717157d55d3e",
@@ -43619,6 +43713,12 @@
   "data/shows/tmdb-1180.json": {
    "checked": "2026-11-25",
    "hash": "cc4f773ba967557d73a9466bfb6560faaffba881",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-11816.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ba7f6b499ed1a9c08655a92fff2639b073a6829c",
    "problems": [],
    "warnings": []
   },
@@ -43676,6 +43776,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-119181.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5741f7050fab63829795a6776eae0d1b017183b7",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-119330.json": {
    "checked": "2026-11-25",
    "hash": "0380f9684d35bd608f0a4c74709e0930a9cffda5",
@@ -43718,6 +43824,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-120911.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:8b6804042c5de3252382e614a02a9d5bcacc6174",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-120998.json": {
    "checked": "2026-11-25",
    "hash": "4bb3be2fda3dc522a111bfbd4c85e97a03f534a4",
@@ -43739,6 +43851,12 @@
   "data/shows/tmdb-12143.json": {
    "checked": "2026-11-25",
    "hash": "0bad819517af83201ef926945273c3773f293424",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-12144.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e4f15c72f840ffa6098f8f22ceec2516f1e5d3be",
    "problems": [],
    "warnings": []
   },
@@ -43838,6 +43956,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-123349.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:6e4ef1773945a4f57c39ab8c7af36573ddc8c26f",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-123525.json": {
    "checked": "2026-11-25",
    "hash": "fcd8dec923680cdc2791fc316a34ee32738fe9f1",
@@ -43886,6 +44010,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-12427.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5c89f1f6e476163a756d57ba66dba4b66983dabe",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-124363.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f2d90bc9edaf7380818f3b385d524a6f9d4b5e6c",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-124364.json": {
    "checked": "2026-11-25",
    "hash": "2026885717eb8d5daf9148ae74d9f63bee91e0d3",
@@ -43907,6 +44043,12 @@
   "data/shows/tmdb-12536.json": {
    "checked": "2026-11-25",
    "hash": "d9ed4925834fab2f028fe42b05f84b219c2835de",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-125398.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d7dc0a801303aa1c617da79363e4c6b8ac49b4cd",
    "problems": [],
    "warnings": []
   },
@@ -43940,6 +44082,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-125949.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b228ba0314a4445dbd5be7b75296041695cdc070",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-12597.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:aa5bacec58a1a4ef33006a51d025a55acd92c938",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-12598.json": {
    "checked": "2026-11-25",
    "hash": "1e6afc94920047a6223f04e6fbac714b2e187e8f",
@@ -43958,6 +44112,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-126.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c852d8af12e9dbc9d5aebf9fb9457769e50f387b",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1260.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:12d1ced5f730ce830b0efe279cda965bdef3d7fa",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-12609.json": {
    "checked": "2026-11-25",
    "hash": "b952802df44d4016dce19b5bd177ffde8b8f13bc",
@@ -43973,6 +44139,12 @@
   "data/shows/tmdb-126437.json": {
    "checked": "2026-11-25",
    "hash": "1b06b75a2017f428c9612aa4f7a2751f33637bfb",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-126485.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1cc39950533e11974f7d372bf185d73ad7a8ce96",
    "problems": [],
    "warnings": []
   },
@@ -44021,6 +44193,24 @@
   "data/shows/tmdb-127372.json": {
    "checked": "2026-11-25",
    "hash": "d959b5702e23746400f1c85e5031dc57c95eb0cd",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1274.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c87b098598ec9ff0e6fbf07cdaad74c05617362c",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-127445.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3e68b6297a16e733ff03f1aade79095423012111",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-127529.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:8a7acf3c0cf10b9b1b91b6d67142d2c4b4fd931a",
    "problems": [],
    "warnings": []
   },
@@ -44084,6 +44274,24 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-129398.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:746ec14ce785b7a1c430827558da73fb4df369e7",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-129412.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:02ade638bbd7c5b233f4d7a3a63440741a629334",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-129475.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e24450d6fe1704ba1ca75df07b5546d447e7d08e",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1295.json": {
    "checked": "2026-11-25",
    "hash": "bc5b708ebd7b5201fb7bf32febb94e9c68aee51c",
@@ -44108,9 +44316,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-129612.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:94a5f6c33a0539dead297a934f6055cc3ca6d963",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-12971.json": {
    "checked": "2026-11-25",
    "hash": "a76627818277d3b0a9df77d38283ba52ed67e318",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-130.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ba49ebdad40a30967e708327b32e5653afc8b610",
    "problems": [],
    "warnings": []
   },
@@ -44153,6 +44373,18 @@
   "data/shows/tmdb-131041.json": {
    "checked": "2026-12-16",
    "hash": "v2:c2251fd0463b077e7386e79155dfbbdf15d5c3a3",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-131141.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:fcdf48fe0b1b39c209eecb881543cab742b84032",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-131142.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c048948a89c609c85a809ea2263151d1b8aa579d",
    "problems": [],
    "warnings": []
   },
@@ -44235,11 +44467,9 @@
    "warnings": []
   },
   "data/shows/tmdb-133193.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:4174f9491e817f0e2845aff1ac2dae21c69c845f",
-   "problems": [
-    "youtube_id_themerrdb h9OZj4lMvLI: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:4174f9491e817f0e2845aff1ac2dae21c69c845f",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-13335.json": {
@@ -44320,6 +44550,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-135652.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ebf0fb3159ed6e564eeffbe96001d2d37f997b57",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-135934.json": {
    "checked": "2026-11-25",
    "hash": "4f1654dd14322a785480f215793e485d65d60a9c",
@@ -44350,9 +44586,27 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-13674.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:0ce5b35f7b9766e5a06e3723422ed0850184dbbc",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-136745.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:29b97443d804b10494cc49203742506be5d5e9db",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-136840.json": {
    "checked": "2026-11-25",
    "hash": "cecf1dca5a1e1c57e6edf974f820e94b7578bb95",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-13703.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:47fce3e329ca3529645250a10b4775fc55590175",
    "problems": [],
    "warnings": []
   },
@@ -44377,6 +44631,12 @@
   "data/shows/tmdb-137726.json": {
    "checked": "2026-11-25",
    "hash": "f8aa3f94da052091ab4e24026deaa985197ae3da",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-13781.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:519063c2b99b6f06260413c4325abc8b7ad54074",
    "problems": [],
    "warnings": []
   },
@@ -44425,6 +44685,12 @@
   "data/shows/tmdb-138502.json": {
    "checked": "2026-11-25",
    "hash": "e0752deaf2bc4788cbfdbe34941a7a9356ab186e",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-138505.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bf7f6c7171417d458d63799a72c6a90ef44a6359",
    "problems": [],
    "warnings": []
   },
@@ -44497,6 +44763,12 @@
   "data/shows/tmdb-139653.json": {
    "checked": "2026-11-25",
    "hash": "d2c4270e8c68fab0c2ad6055deb02c417326e8c6",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-139798.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1371e4d89f39e78140b168d06755eed816bdef53",
    "problems": [],
    "warnings": []
   },
@@ -44638,6 +44910,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1426.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:18a2487205ab089417a327a7857138b7aed8814e",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1427.json": {
    "checked": "2026-11-25",
    "hash": "ae3f9036e0d4400190a498e197e8d9005d8933a9",
@@ -44698,6 +44976,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1436.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b2768a71ae6d71a57fe474f99f9cb9687ee13df8",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1437.json": {
    "checked": "2026-11-25",
    "hash": "ff4a507ea28c68b2acbd467e487f213f7f163f4c",
@@ -44710,9 +44994,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-14424.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e407a1cd5def55d7038919b8d9f7efa3a66976b1",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1447.json": {
    "checked": "2026-11-25",
    "hash": "02b10a04ca27706ea2ec92b09ec65412d0927470",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-14511.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:29e769797f1ac6e51c76f5cf591c059584a852c0",
    "problems": [],
    "warnings": []
   },
@@ -44725,6 +45021,12 @@
   "data/shows/tmdb-146339.json": {
    "checked": "2026-11-25",
    "hash": "5a0a9b31fe4988397c80fba6b0557b39abe3b580",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-14658.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:83aae0f1b68168bff9eda5628914422560a23b75",
    "problems": [],
    "warnings": []
   },
@@ -44743,6 +45045,12 @@
   "data/shows/tmdb-1480.json": {
    "checked": "2026-11-25",
    "hash": "d95824888032f9b74e978778b4f8bb4a89977177",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1482.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:0bb9814b7c59b20057f48d51b8d0917946c93911",
    "problems": [],
    "warnings": []
   },
@@ -44770,12 +45078,16 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-15147.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9d6ca2103dd1028c21729d5a0099e76c26e4f2b7",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1516.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:db59e1e338878033cfe7bf3a80988a4e604f0de4",
-   "problems": [
-    "youtube_id_themerrdb -WLFLdHMcr8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:db59e1e338878033cfe7bf3a80988a4e604f0de4",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-15247.json": {
@@ -44820,6 +45132,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1534.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1b80b620988d9270229e3a518f39846723e6b071",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-153496.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:6b37bbac6298f8ecfa2cf2a3166b7be845b32433",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-153642.json": {
    "checked": "2026-11-26",
    "hash": "574c20a5033934acf59b3e3e89fd203f0ea8f860",
@@ -44833,11 +45157,9 @@
    "warnings": []
   },
   "data/shows/tmdb-153697.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:72c0f6e57a97fe55dc35546fb160d74f22437016",
-   "problems": [
-    "youtube_id_themerrdb BcqDPAtPFG8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:72c0f6e57a97fe55dc35546fb160d74f22437016",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-154098.json": {
@@ -44906,6 +45228,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1554.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ab97b274b9885ea3a29bd159b2f01c1070cba0ab",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-155421.json": {
    "checked": "2026-11-26",
    "hash": "05d95841678514dd6bc41ea257baed97c9e50498",
@@ -44942,6 +45270,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-15603.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c754e63572998ebf7cac60539b49dd3c6905f8b4",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-156057.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2c7e7a392f6eafa2865431aa8733a0573602eea0",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-15621.json": {
    "checked": "2026-11-26",
    "hash": "13ec13164be05c19c8be768c49f8103dc1591937",
@@ -44972,6 +45312,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1570.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:7a78f084430d7bc51336909b6773ac5cd1e94189",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-157065.json": {
    "checked": "2026-11-26",
    "hash": "06779c7ea65dc28600467043743809442beeec4e",
@@ -44993,6 +45339,12 @@
   "data/shows/tmdb-157368.json": {
    "checked": "2026-11-26",
    "hash": "250bfed5e3f2a35fc46c9f216d1f69fecbb9b13a",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1574.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b843217599d4ed3371be58907353973c66fe3967",
    "problems": [],
    "warnings": []
   },
@@ -45068,15 +45420,33 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-160.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ab1a5a011148636a3ad8d03973f324131d9ee993",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-16118.json": {
    "checked": "2026-11-26",
    "hash": "dc36aa5a896677fa8c424c528b639c107409467a",
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1615.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:cfd7b8da45743e601a4820b67df86a8dcf592873",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1618.json": {
    "checked": "2026-11-26",
    "hash": "661082c369803697c932a2c5ba3f3fd12fe9d64d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-16183.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5886c38f6b31617c628f9c7ab5079a2d44ed7970",
    "problems": [],
    "warnings": []
   },
@@ -45176,6 +45546,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-171802.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:041526b88bf2e71da5c95ef6e79bce174dbb4add",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1731.json": {
    "checked": "2026-11-26",
    "hash": "fc029e6a88e16759c8f0e184db1546ac644f736e",
@@ -45185,6 +45561,18 @@
   "data/shows/tmdb-1732.json": {
    "checked": "2026-11-26",
    "hash": "4007bca06fa47d6bb04ba0f78a035a14ac9a360a",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1739.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1ace1c7b41dac000e8a388ade355849e81434338",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1750.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:672ae18a3cefe4fc40ca83da2bd9e3f387059136",
    "problems": [],
    "warnings": []
   },
@@ -45230,6 +45618,24 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1786.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d27263e04920bf032220208a3eb46713c7d201e4",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1795.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a031037e50d70cbe3a2ed12ab032923606405aba",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-180.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d5526b9eedac2ae5d125d94ff6315bff61779027",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1804.json": {
    "checked": "2026-11-26",
    "hash": "be4493712afd16550bf6ff6bf1033d731430ae3e",
@@ -45242,9 +45648,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1813.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e3ea57e23d87cb6e37fa22ac8349e3ba1aaf9d33",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-18131.json": {
    "checked": "2026-11-26",
    "hash": "1b69cdec5259e9d28af8f4f1bbd44bdf0dbf29d5",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-18150.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d18b1e3104c5465d5acef3a77ce8d0cf3212796c",
    "problems": [],
    "warnings": []
   },
@@ -45302,18 +45720,22 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1887.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:22df10bc0cfee7002873e8a0eb493eca4ff29796",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1891.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:74249fcac5b11925cd32d52fa6ea74a348b67e20",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1892.json": {
    "checked": "2026-11-28",
    "hash": "74583ba20a3e15dcec2a656d60d93bdb019b7fba",
    "problems": [],
-   "warnings": []
-  },
-  "data/shows/tmdb-1895.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:8fa600d2f9ace42fa6c2ec3dc9841e17f1113b52",
-   "problems": [
-    "youtube_id_themerrdb _t-GjtV4ZnE: removed"
-   ],
    "warnings": []
   },
   "data/shows/tmdb-1898.json": {
@@ -45364,9 +45786,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-1931.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a5f38d25b792b957cfb9dfc57f71f361b6ec69b5",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-19384.json": {
    "checked": "2026-11-26",
    "hash": "5911451bcbb4763172d0420f72370f313df7bc8d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1940.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e82ff7735bfdb5d41d4e87b00aa9d4b69bf99953",
    "problems": [],
    "warnings": []
   },
@@ -45385,6 +45819,18 @@
   "data/shows/tmdb-194665.json": {
    "checked": "2026-11-26",
    "hash": "f1541ab6feaf7df9d3b4fe12da8d6d1b492b5498",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-194728.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:49a28b0097dc6037bf2ce286a6e3af84a047ca91",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-194741.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2aa1e5921af417fb11fd7fec4047a6c0adf5e1e3",
    "problems": [],
    "warnings": []
   },
@@ -45436,6 +45882,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-195339.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:7dc2871fcfe49a40675c0bb95bdf8f402c65e90e",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-19544.json": {
    "checked": "2026-11-26",
    "hash": "d90cd0be2ffd48ead99e9bc25d606e2d2dc0e229",
@@ -45460,6 +45912,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-196040.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a11f121f8033deab861c223b4e4b497e3fb6c3d2",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-19614.json": {
    "checked": "2026-11-26",
    "hash": "2b968e3e28422cb6b401808e3f8ea5310b6de242",
@@ -45472,9 +45930,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-196287.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:faf2cedb78f48e3f505c79186ae787a1b2a910b9",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-196322.json": {
    "checked": "2026-11-26",
    "hash": "477cdc0f6ce3b257d2a17cf77696d3c9397e6325",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-1964.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3cab7aade1aef5ea7648a6e23d73012c27f70cff",
    "problems": [],
    "warnings": []
   },
@@ -45544,6 +46014,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-197548.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5385c19a9b10ad24e49799602fc0bb2e04233334",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-197588.json": {
    "checked": "2026-11-26",
    "hash": "54fa180bf3c5c670adee97d43ca6bf39996be716",
@@ -45565,6 +46041,12 @@
   "data/shows/tmdb-1981.json": {
    "checked": "2026-11-26",
    "hash": "1fd7ccde89fbd15c5c70b306b2e3f5563f6b7e96",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-198102.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:fdef3005540e36776279a625d9b3bdc94653f03b",
    "problems": [],
    "warnings": []
   },
@@ -45598,6 +46080,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-199318.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9832d295fd48316a8a54652f50c7120f9b6913ed",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-1996.json": {
    "checked": "2026-11-26",
    "hash": "41567495c1452cee818f75faaa6b9d67413c431d",
@@ -45619,6 +46107,12 @@
   "data/shows/tmdb-200709.json": {
    "checked": "2026-11-26",
    "hash": "9d99c4d2c47a67528a5a2fb5816edd8ba34fef1e",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-200731.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e7c111f750ab0e1784cb9af0e05d42b30f48b6b9",
    "problems": [],
    "warnings": []
   },
@@ -45682,6 +46176,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-202208.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:0c9f69e1842d974eadfea7efec6bd472ee470577",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-202284.json": {
    "checked": "2026-11-26",
    "hash": "78055ed37c32fdfcb2094f61002324db4e09a562",
@@ -45736,6 +46236,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-203340.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:91011abd917bb7890de50f62aefa43877b03c722",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-203554.json": {
    "checked": "2026-11-26",
    "hash": "07d38a42c16ac104ec8d3a64f3669d16366ddd9a",
@@ -45754,6 +46260,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-2038.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a1448a315c0fa4ca652308fd60d6f2b3915a90da",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-203819.json": {
    "checked": "2026-11-26",
    "hash": "4980ee67147ad814d8a8ef51beec56e81193069e",
@@ -45769,6 +46281,12 @@
   "data/shows/tmdb-2040.json": {
    "checked": "2026-11-26",
    "hash": "acc7caeb37cec2afb5a937cb4fe33f429fbf777b",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-204043.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d555a07220537c96dc9e553a3aeb904f5e3da381",
    "problems": [],
    "warnings": []
   },
@@ -45922,6 +46440,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-206087.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e0782ce52766351f64b7d4edee108d415cf44e60",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-206324.json": {
    "checked": "2026-11-26",
    "hash": "9fe5ecb799c93941b2827075a3c867b1aede2c18",
@@ -46006,6 +46530,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-207484.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2e497865e9be9ff2f89a93d21c8530973442a078",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-207493.json": {
    "checked": "2026-11-27",
    "hash": "e3eeeaffb04a1d59470e4ee320f67cd27855aae9",
@@ -46084,6 +46614,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-208929.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bf8393522634ccb30d60a22281ff36a6112f682f",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-208942.json": {
    "checked": "2026-11-27",
    "hash": "a67faa3eaefb563849dbddc10dd5fe224d704da4",
@@ -46093,6 +46629,18 @@
   "data/shows/tmdb-209077.json": {
    "checked": "2026-11-27",
    "hash": "aad4c51ebf762e6cad57b5293c5357bc4a226011",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-209275.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:078feada2571ad53c0a2e0b734948717806968e0",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-2094.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a31ac56faa6384344a880002e8c48bd5c1807870",
    "problems": [],
    "warnings": []
   },
@@ -46138,6 +46686,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-20992.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f0b337f64418b95f24a8f250ff545b14e031f27a",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-20993.json": {
    "checked": "2026-11-27",
    "hash": "039e926f5b64abf743a039e809856e940d3782c9",
@@ -46162,6 +46716,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-210781.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:693154178d4fa427fed8daed366af786e48f0e3e",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-210875.json": {
    "checked": "2026-11-27",
    "hash": "c45ae9eba24538488ff9d91f38346d95a3fe8972",
@@ -46171,6 +46731,12 @@
   "data/shows/tmdb-210879.json": {
    "checked": "2026-11-27",
    "hash": "3ad6e5468d7f9f971e0ea00c41ae4f9d02d67624",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-210916.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:14e4b2d2c60c00fb6c51adae5791c1fc9a14b0d6",
    "problems": [],
    "warnings": []
   },
@@ -46187,11 +46753,9 @@
    "warnings": []
   },
   "data/shows/tmdb-211057.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:2ff3d7d2b6bba235559afc002234a123d0a88539",
-   "problems": [
-    "youtube_id_themerrdb W6lmkC_Dxuk: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:2ff3d7d2b6bba235559afc002234a123d0a88539",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-211093.json": {
@@ -46236,6 +46800,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-212246.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:d84b59451543018cfc2a92149f33166c5cb0b95a",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-212738.json": {
    "checked": "2026-11-27",
    "hash": "b3269361949840dd44ab2610be107f25b11c2598",
@@ -46251,6 +46821,12 @@
   "data/shows/tmdb-213044.json": {
    "checked": "2026-11-27",
    "hash": "7d508d77b7d2f148da0bf8eca169fb894c745168",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-2131.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:1bbe947177e00ad39cb51b8660f7dc6a662dd87e",
    "problems": [],
    "warnings": []
   },
@@ -46272,9 +46848,27 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-213241.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c6ad59dd885486765e6a1c4c6a9beae6a0d71a60",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-213249.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5cb2e0d8cf8b1643f5dc08e5a8730411a8ff41cb",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-213260.json": {
    "checked": "2026-11-27",
    "hash": "b2f7f33d900c6462859f58f5d4876a2b93289732",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-213306.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ccd58413ed6c7d0d61a80c9f22efdf55f01bbad1",
    "problems": [],
    "warnings": []
   },
@@ -46302,6 +46896,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-213421.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:830a60739cfb575c44d8e2f13fc1b9a9027e2fae",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-213562.json": {
    "checked": "2026-11-27",
    "hash": "f2c209a87bc9a37a0dfaedafc262b5a219db4507",
@@ -46317,6 +46917,12 @@
   "data/shows/tmdb-2140.json": {
    "checked": "2026-11-27",
    "hash": "f1b3fd6aa86d1c902652ce245b24e530ec7cd3f6",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-21409.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:27ab6fc2a9ebebbdc25b21a6919f8a19613c3956",
    "problems": [],
    "warnings": []
   },
@@ -46344,6 +46950,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-214619.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a5c96e4205d48130ac8fa29f63f6755b25cb5c84",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-214649.json": {
    "checked": "2026-12-21",
    "hash": "v2:70559f8c0f6a0a6ec41899a0f7d35698cef32113",
@@ -46368,6 +46980,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-215072.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2eddebd3c090bada3612d371a08768334128abfa",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-21510.json": {
    "checked": "2026-11-27",
    "hash": "ab90e8de925b0c8b1875f17da1c113d4c4bb46a8",
@@ -46383,6 +47001,12 @@
   "data/shows/tmdb-2153.json": {
    "checked": "2026-11-27",
    "hash": "959e75a68cf2326f4bf38f830e72785cb4393244",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-215401.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9e54bda38e257e9e97707c12021b531e6c632da8",
    "problems": [],
    "warnings": []
   },
@@ -46416,9 +47040,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-215943.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:fb8b613a41a0741fd914129265a796b7c7c32a47",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-215956.json": {
    "checked": "2026-12-16",
    "hash": "v2:3929bd92aa1542ed1358d276a3c8043ef948e3ac",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-215995.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:44a1f6eb2559f00e62e74c2d4ff50eb236b6b2c7",
    "problems": [],
    "warnings": []
   },
@@ -46464,6 +47100,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-216619.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:e3e16746fcbc00b54d3172e2ba3c3c5cefba6c91",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-217.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:36c979dc0da46eddf3ab5ab94061c8ffe27a4e7d",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-2171.json": {
    "checked": "2026-11-27",
    "hash": "412629defc75c28c874f62f38010ec28a22e096a",
@@ -46488,6 +47136,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-21731.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:2494a643d44273918087558bb1aa6959519fc321",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-217390.json": {
    "checked": "2026-11-27",
    "hash": "de08685b7ca742f52e6f8bbc6f0ae4a6516ee02d",
@@ -46507,11 +47161,9 @@
    "warnings": []
   },
   "data/shows/tmdb-21762.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:667d809f7f014a35ec477e206f2e60fae2734122",
-   "problems": [
-    "youtube_id_themerrdb 11hBvTO4jUo: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:667d809f7f014a35ec477e206f2e60fae2734122",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-217667.json": {
@@ -46535,6 +47187,12 @@
   "data/shows/tmdb-218099.json": {
    "checked": "2026-11-27",
    "hash": "2aaae69f5b659f58aa37b95dfff40598da39c75d",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-218230.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bc8269fe54fa5b94ac2938ee2a43f5561873e1a0",
    "problems": [],
    "warnings": []
   },
@@ -46592,6 +47250,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-218961.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4b20d5c61485d8c3b027d729431487c89f29afc3",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-2190.json": {
    "checked": "2026-11-27",
    "hash": "b25892a49d981c07cb5ec27e21e2994c0aec030b",
@@ -46628,15 +47292,33 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-219959.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f12f136759325c07a1b0195e10d59463e9d89fcd",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-219971.json": {
    "checked": "2026-11-27",
    "hash": "460c147c9b43b95d97a87ec1331003a9dfab5b2d",
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-220074.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:c7b2a64ad55f2eff451099a38d2834b57d464040",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-220102.json": {
    "checked": "2026-11-27",
    "hash": "b75d71a57ce5e93c100f2a213e733a63dbe00741",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-220513.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a951f9af6fe0fc0df7098344a38122fb7b4c08be",
    "problems": [],
    "warnings": []
   },
@@ -46670,9 +47352,15 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-221079.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f660f6018292b926de56cefb7d42b87ad8a6c56a",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-2211.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:9be67c9f6b0c7a477b6d73e4a474b3aed47c66d3",
+   "checked": "2027-01-02",
+   "hash": "v3:9be67c9f6b0c7a477b6d73e4a474b3aed47c66d3",
    "problems": [],
    "warnings": [
     "poster https://metadata-static.plex.tv/f/gracenote/f6d99de42df09973f272bc6cff6422d8.jpg: 960x1440 is below the recommended 1000x1500"
@@ -46690,6 +47378,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-221310.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:097cc0a8c0fd8af2819931849f15e1224d2623f7",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-221851.json": {
    "checked": "2026-11-27",
    "hash": "6b9cd6d0787295e57cfc1dfdfe1089aad12ceb61",
@@ -46699,6 +47393,12 @@
   "data/shows/tmdb-222623.json": {
    "checked": "2026-11-27",
    "hash": "f05325b18e6adfbdf7de053755c28150ba8d8876",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-222624.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:a5ce95b614482091864036722788d4d493cb6783",
    "problems": [],
    "warnings": []
   },
@@ -46751,16 +47451,20 @@
    "warnings": []
   },
   "data/shows/tmdb-223564.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:f8f6cbafb3dde9e8170e0e5897284a0049681c0d",
-   "problems": [
-    "youtube_id_themerrdb HotICVmwIf8: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:f8f6cbafb3dde9e8170e0e5897284a0049681c0d",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-223780.json": {
    "checked": "2026-11-27",
    "hash": "88f33441af49825b9ca43e4929108000b55a418a",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-223896.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:9d25e26a336e847157d68a48970872db49177d74",
    "problems": [],
    "warnings": []
   },
@@ -46788,6 +47492,18 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-224819.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b1ecbd8dde2638f86cc0e1ab365d66b67a8f8684",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-224941.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:0b3e0da1464e9f74641ba3c48846c82d97617372",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-225.json": {
    "checked": "2026-11-27",
    "hash": "21062ed0c445b736f02d331e414f701f22d5359e",
@@ -46812,9 +47528,33 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-225385.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:275492f519ddd9553374aea43ca805e09162a9ce",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-225467.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:44a505bebb6bda9d7951ba84b04baccab5f185e9",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-225891.json": {
    "checked": "2026-11-27",
    "hash": "18c668672eea9db0825311b60a5dfe4059c6f7cb",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-225941.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:3307534e19859403a85d4a075228d576679e0361",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-226102.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:5d6b3bda9e78965dc0d5968d99189c2201ad76a9",
    "problems": [],
    "warnings": []
   },
@@ -46830,15 +47570,33 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-226362.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:adb5becc58a26c62191d9043d68971c34071f107",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-226425.json": {
    "checked": "2026-11-27",
    "hash": "6341eab83cb96f8d8c76907dabdbb9bcc1ea6b7c",
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-226529.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:4a80ccc47e159f7f41ff9cb6745b896829ae9d20",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-22657.json": {
    "checked": "2026-11-27",
    "hash": "be8dce1536b9c3c1fce4ccc487ebeba57f6933e6",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-226649.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:ff5ce88fc5f7447db7082579c1582fe3f0d69681",
    "problems": [],
    "warnings": []
   },
@@ -46857,6 +47615,24 @@
   "data/shows/tmdb-226969.json": {
    "checked": "2026-11-27",
    "hash": "6d994d871d9a9efcb2e7473fe719562131aff199",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-227004.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:defb6afdca30460160e1a25c7d9413923d179796",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-227114.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:89e56e4dba7a898838f90f40672b7ee7517dd2c5",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-22784.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:46e46a91535370454629fc981d99994dd0e9dc90",
    "problems": [],
    "warnings": []
   },
@@ -46881,6 +47657,24 @@
   "data/shows/tmdb-2282.json": {
    "checked": "2026-11-27",
    "hash": "b03a16b047e3c3ca329c992269558374e8121b65",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-228305.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:daa98612c7381377cfa8d2669bd5eab22aa24ea1",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-22831.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:b02b247fb22533902414edb0bd4fb1b1b532ec29",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-2284.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:440b62190c07e8ecd2236e3b65e8cb62eef4ba6d",
    "problems": [],
    "warnings": []
   },
@@ -46927,11 +47721,9 @@
    "warnings": []
   },
   "data/shows/tmdb-2292.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:0c7e75f94e162b4b16c0680f44880e36af1993a0",
-   "problems": [
-    "youtube_id_themerrdb BfdeaBN8iNE: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:0c7e75f94e162b4b16c0680f44880e36af1993a0",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-229221.json": {
@@ -46976,9 +47768,21 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-229711.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:8aa66d92d2ed50732530421942f7d4d567023a27",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-229858.json": {
    "checked": "2026-11-27",
    "hash": "4008be08411cf251d6b9c7b65df36f2925c8a85b",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-229891.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:f3ea26447514686d26a4dc67f25c00aab49b3d86",
    "problems": [],
    "warnings": []
   },
@@ -47024,6 +47828,12 @@
    "problems": [],
    "warnings": []
   },
+  "data/shows/tmdb-230448.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:bcea5e054d0993c54e40a44f1537c245a14a14e8",
+   "problems": [],
+   "warnings": []
+  },
   "data/shows/tmdb-230697.json": {
    "checked": "2026-11-27",
    "hash": "f8242f9c45970b445ef7c18935c2ce09c481419a",
@@ -47033,6 +47843,12 @@
   "data/shows/tmdb-2309.json": {
    "checked": "2026-11-27",
    "hash": "0ad44e1371c1c7bce42319194382df871f3ebd44",
+   "problems": [],
+   "warnings": []
+  },
+  "data/shows/tmdb-230923.json": {
+   "checked": "2027-01-02",
+   "hash": "v3:067659f9487a440b539765f7fb507d646e9d069b",
    "problems": [],
    "warnings": []
   },
@@ -47282,14 +48098,6 @@
    "problems": [],
    "warnings": []
   },
-  "data/shows/tmdb-238846.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:4a0ce3eca97e38c715cc063770ca2892edba8964",
-   "problems": [
-    "youtube_id_themerrdb m5qPBuHyF8o: removed"
-   ],
-   "warnings": []
-  },
   "data/shows/tmdb-238848.json": {
    "checked": "2026-11-28",
    "hash": "deafebcb2745213f5356b35b195f737a21955fba",
@@ -47360,14 +48168,6 @@
    "checked": "2026-11-28",
    "hash": "2f932a71745a021aea2f9fa2d27c8da0be20c774",
    "problems": [],
-   "warnings": []
-  },
-  "data/shows/tmdb-240735.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:0bc5b55f89e3c227e01b893cc733f393eefefa84",
-   "problems": [
-    "youtube_id_themerrdb c3-iCDtyefA: removed"
-   ],
    "warnings": []
   },
   "data/shows/tmdb-241002.json": {
@@ -48133,11 +48933,9 @@
    "warnings": []
   },
   "data/shows/tmdb-269.json": {
-   "checked": "2026-11-29",
-   "hash": "v2:14454c3214c25f7b20fda7def11c60cb2c1f01ce",
-   "problems": [
-    "youtube_id_themerrdb 6hd2PNlyv3o: private or not embeddable"
-   ],
+   "checked": "2027-01-02",
+   "hash": "v3:14454c3214c25f7b20fda7def11c60cb2c1f01ce",
+   "problems": [],
    "warnings": []
   },
   "data/shows/tmdb-2691.json": {
