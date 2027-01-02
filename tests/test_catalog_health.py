@@ -88,8 +88,8 @@ def test_changed_problem_entries_are_extra_and_checked_even_with_zero_limit() ->
         "fixed",
         "older_fix",
         "upscaled",
-        "healthy",
         "new",
+        "healthy",
     ]
 
 
@@ -98,7 +98,7 @@ def test_negative_limit_is_rejected() -> None:
         health.select_entries({}, {}, -1)
 
 
-def test_new_and_changed_entries_come_before_the_oldest_checked() -> None:
+def test_new_entries_come_first_then_changed_then_the_oldest_checked() -> None:
     known: dict[str, health.EntryState] = {
         "old": {"checked": "2026-01-01", "hash": "h", "problems": [], "warnings": []},
         "recent": {
@@ -115,7 +115,7 @@ def test_new_and_changed_entries_come_before_the_oldest_checked() -> None:
         },
     }
     hashes = {"recent": "h", "old": "h", "changed": "after", "new": "h"}
-    assert health.select_entries(hashes, known, 3) == ["changed", "new", "old"]
+    assert health.select_entries(hashes, known, 3) == ["new", "changed", "old"]
     assert health.select_entries(hashes, known, 10)[-1] == "recent"
 
 
@@ -174,6 +174,18 @@ def test_each_theme_an_entry_holds_is_checked(theme_problem: MagicMock) -> None:
     ]
 
 
+@patch.object(health, "theme_problem", MagicMock(return_value=catalog.NOT_EMBEDDABLE))
+def test_only_a_contributed_theme_has_to_be_embeddable() -> None:
+    entry = movie_entry(
+        poster_url=None,
+        youtube_id_overturedb="4xdyx5NVUhI",
+        youtube_id_themerrdb="AB96CvvLZKc",
+    )
+    assert health.entry_findings(health.Checked.of_entry(entry)).problems == [
+        "youtube_id_overturedb 4xdyx5NVUhI: not embeddable"
+    ]
+
+
 @patch.object(health, "check_art_url")
 def test_rate_limits_and_outages_are_retried_later(
     probe: MagicMock, subtests: pytest.Subtests
@@ -192,7 +204,11 @@ def test_theme_availability_uses_oembed(urlopen: MagicMock) -> None:
     assert urlopen.call_args.args[0].full_url.startswith(
         "https://www.youtube.com/oembed?"
     )
-    for code, expected in ((404, "removed"), (401, "private or not embeddable")):
+    for code, expected in (
+        (404, "removed"),
+        (403, "private"),
+        (401, catalog.NOT_EMBEDDABLE),
+    ):
         urlopen.side_effect = http_error(code)
         assert catalog.theme_problem("4xdyx5NVUhI") == expected
     for error in (http_error(500), TimeoutError("slow")):

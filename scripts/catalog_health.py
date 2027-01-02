@@ -18,6 +18,7 @@ lazy from urllib.parse import urlencode
 
 lazy from schema.contract import Entry
 lazy from scripts.catalog import (
+    NOT_EMBEDDABLE,
     ROOT,
     TransientError,
     art_fields,
@@ -33,7 +34,7 @@ lazy from scripts.github import BOT_LOGIN, api, load_state, pages, save_state
 
 STATE_BRANCH = "state/health"
 #: Bump when health rules change so cached findings are re-evaluated.
-HEALTH_RULES_VERSION = 2
+HEALTH_RULES_VERSION = 3
 HEALTH_LIMIT = 200
 HEALTH_LABEL = "health"
 HEALTH_TITLE = "Catalog health"
@@ -88,11 +89,12 @@ def select_entries(
         and entry["hash"] != hashes[path]
     }
 
-    def priority(path: str) -> tuple[bool, str, str]:
+    def priority(path: str) -> tuple[int, str, str]:
         entry = known.get(path)
-        if entry is None or entry["hash"] != hashes[path]:
-            return False, "", path
-        return True, entry["checked"], path
+        if entry is None:
+            return 0, "", path
+        # New rules make every entry changed, so the oldest check goes first.
+        return 1 if entry["hash"] != hashes[path] else 2, entry["checked"], path
 
     return sorted(fixes) + sorted(hashes.keys() - fixes, key=priority)[:limit]
 
@@ -161,10 +163,17 @@ def artwork_findings(checked: Checked) -> Findings:
 
 
 def entry_findings(checked: Checked) -> Findings:
-    """Return what *checked* has wrong; TransientError means try again later."""
+    """Return what *checked* has wrong; TransientError means try again later.
+
+    A ThemerrDB theme that is not embeddable is fine: it still downloads, and
+    ThemerrDB accepts it.
+    """
     findings = artwork_findings(checked)
     for field, youtube_id in checked.themes:
-        if problem := theme_problem(youtube_id):
+        problem = theme_problem(youtube_id)
+        if problem == NOT_EMBEDDABLE and field == "youtube_id_themerrdb":
+            continue
+        if problem:
             findings.problems.append(f"{field} {youtube_id}: {problem}")
     return findings
 
@@ -205,7 +214,7 @@ def render(
         (
             "Updated by the Catalog Health workflow. This run checks all changed "
             f"entries with reported findings, plus up to {limit} entries from the "
-            "rotation (new and changed first, then least recently checked). "
+            "rotation (new, then changed, then least recently checked). "
             f"{checked:,} of {len(entries):,} entries have been checked so far."
         ),
     ]

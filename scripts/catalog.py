@@ -506,6 +506,10 @@ def watch_url(youtube_id: str) -> str:
     return f"https://www.youtube.com/watch?{urlencode({'v': youtube_id})}"
 
 
+#: What `theme_problem` says of a video that plays on YouTube alone.
+NOT_EMBEDDABLE = "not embeddable"
+
+
 def theme_problem(youtube_id: str) -> str | None:
     """Ask YouTube's keyless oEmbed endpoint whether a video is still available."""
     try:
@@ -514,11 +518,9 @@ def theme_problem(youtube_id: str) -> str | None:
             + urlencode({"format": "json", "url": watch_url(youtube_id)})
         )
     except HTTPError as exc:
-        return (
-            "removed"
-            if exc.code == HTTPStatus.NOT_FOUND
-            else "private or not embeddable"
-        )
+        if exc.code == HTTPStatus.NOT_FOUND:
+            return "removed"
+        return NOT_EMBEDDABLE if exc.code == HTTPStatus.UNAUTHORIZED else "private"
     return None
 
 
