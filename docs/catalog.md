@@ -80,7 +80,7 @@ line of the catalog.
 | `background_url`        | required | required | required   | Direct link to the full-size background, or `null`                                           |
 | `seasons`               | never    | required | never      | Season posters, one per season number                                                        |
 | `youtube_id_overturedb` | required | required | required   | The contributed theme's YouTube ID, or `null`                                                |
-| `youtube_id_themerrdb`  | required | required | required   | The theme imported from ThemerrDB, or `null`                                                 |
+| `youtube_id_themerrdb`  | required | required | required   | The theme imported from ThemerrDB, or `null` without one or when its video is gone           |
 | `no_theme`              | optional | optional | optional   | The title has no theme music, so no theme is missing; then `youtube_id_overturedb` is `null` |
 
 A movie or show needs at least one of `tmdb_id`, `tvdb_id` and `imdb_id`.

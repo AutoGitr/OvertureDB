@@ -50,6 +50,23 @@ def parse_year(date_str: object) -> int | None:
     return None
 
 
+def _available_theme(record: dict[str, Any]) -> str | None:
+    """Return the YouTube ID of ThemerrDB's theme, or None without a working one.
+
+    ThemerrDB checks its videos in rotation and names the one each result is
+    for, so a result for a theme replaced since is ignored.
+    """
+    youtube_id = extract_youtube_id(record.get("youtube_theme_url"))
+    checked = record.get("youtube_theme_availability")
+    if (
+        is_object(checked)
+        and checked.get("video_id") == youtube_id
+        and checked.get("status") == "unavailable"
+    ):
+        return None
+    return youtube_id
+
+
 def _has_curated_fields(entry: Entry) -> bool:
     """Return whether *entry* holds any OvertureDB-curated selection."""
     return bool(
@@ -148,7 +165,7 @@ def process_themerr_item(
         and IMDB_ID_PATTERN.fullmatch(imdb_id)
         else None
     )
-    youtube_id = extract_youtube_id(record.get("youtube_theme_url"))
+    youtube_id = _available_theme(record)
 
     existing_path = index.find(
         {"media_type": media_type, "tmdb_id": tmdb_id, "imdb_id": clean_imdb_id}

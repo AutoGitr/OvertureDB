@@ -176,6 +176,51 @@ def test_a_title_without_a_theme_is_not_added(checkout: Checkout) -> None:
     assert not list(checkout.data.rglob("*.json"))
 
 
+def test_a_theme_whose_video_is_gone_is_left_out_until_it_returns(
+    checkout: Checkout,
+) -> None:
+    gone = {"video_id": "4xdyx5NVUhI", "status": "unavailable"}
+    stub = checkout.write_existing(poster_url=None, youtube_id_themerrdb="4xdyx5NVUhI")
+    curated = checkout.write_existing(
+        "tmdb-2.json", tmdb_id=2, youtube_id_themerrdb="4xdyx5NVUhI"
+    )
+    for tmdb_id in (1, 2, 3):
+        checkout.write_upstream(
+            f"{tmdb_id}.json", id=tmdb_id, youtube_theme_availability=gone
+        )
+    stats = checkout.run_import()
+    assert (stats["removed"], stats["updated"], stats["skipped_no_theme"]) == (1, 1, 1)
+    assert not stub.exists()
+    assert json.loads(curated.read_text())["youtube_id_themerrdb"] is None
+
+    checkout.write_upstream(
+        "2.json", id=2, youtube_theme_availability={**gone, "status": "available"}
+    )
+    assert checkout.run_import()["updated"] == 1
+    assert json.loads(curated.read_text())["youtube_id_themerrdb"] == "4xdyx5NVUhI"
+
+
+@pytest.mark.parametrize(
+    "availability",
+    [
+        pytest.param(
+            {"video_id": "4xdyx5NVUhI", "status": "available", "embeddable": False},
+            id="not embeddable",
+        ),
+        pytest.param(
+            {"video_id": "replaced123", "status": "unavailable"},
+            id="result for an earlier theme",
+        ),
+        pytest.param("unknown", id="malformed"),
+    ],
+)
+def test_a_theme_not_known_to_be_gone_is_imported(
+    checkout: Checkout, availability: object
+) -> None:
+    checkout.write_upstream(youtube_theme_availability=availability)
+    assert checkout.run_import()["added"] == 1
+
+
 def test_boolean_id_cannot_update_numeric_identity(checkout: Checkout) -> None:
     path = checkout.write_existing()
     before = path.read_bytes()
