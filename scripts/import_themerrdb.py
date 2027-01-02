@@ -1,4 +1,4 @@
-"""Import theme metadata from LizardByte/ThemerrDB into OvertureDB.
+"""Import theme metadata from Themerr/ThemerrDB into OvertureDB.
 
 Ingests movies, tv shows and movie collections from ThemerrDB's database
 branch, updating

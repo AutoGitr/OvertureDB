@@ -1,10 +1,10 @@
 # Third-Party Notices
 
-## LizardByte/ThemerrDB
+## Themerr/ThemerrDB
 
-OvertureDB may include theme and external identifier mappings derived from LizardByte/ThemerrDB.
+OvertureDB may include theme and external identifier mappings derived from Themerr/ThemerrDB.
 
-Source: https://github.com/LizardByte/ThemerrDB \
+Source: https://github.com/Themerr/ThemerrDB \
 License: BSD-3-Clause \
 License text: licenses/ThemerrDB-LICENSE
 
